@@ -2607,9 +2607,9 @@ function renderBuilderForm(){
   if(!b.companyId && state.companies.length) b.companyId = state.activeCompanyId || state.companies[0].id;
   const editingDoc = b.editingDocId ? state.documents.find(d=>d.id===b.editingDocId) : null;
   return `
-  <h1 class="page-title">${editingDoc ? 'Modifier le devis '+editingDoc.numero : 'Nouveau devis'}<span id="draft-status" class="draft-status">${texteBrouillon()}</span></h1>
+  <h1 class="page-title">${editingDoc ? (editingDoc.type==='facture' ? 'Modifier la facture ' : 'Modifier le devis ')+editingDoc.numero : 'Nouveau devis'}<span id="draft-status" class="draft-status">${texteBrouillon()}</span></h1>
   <div class="card">
-    <h2 class="sec-title">Informations du devis</h2>
+    <h2 class="sec-title">${editingDoc && editingDoc.type==='facture' ? 'Informations de la facture' : 'Informations du devis'}</h2>
     <div class="form-2col">
     <div class="field" style="position:relative">
       <label>Client</label>
@@ -2900,6 +2900,7 @@ function bindBuilder(){
         await sset('documents', state.documents);
         showToast(existing.numero + ' mis \u00e0 jour');
         state.viewingDoc = existing.id;
+        state.tab = existing.type==='facture' ? 'factures-liste' : 'devis-liste';
         clearBuilderDraft();
         state.builder = { clientId:'', companyId: b.companyId, objet:'', infoComp:'', lignes:[], tva:20, notes:'', editingDocId:null };
         render();
@@ -5800,7 +5801,7 @@ function renderDocView(id, override){
     <button class="btn" id="print-btn">Imprimer</button>
     <button class="btn" id="pdf-btn">Enregistrer en PDF</button>
     <button class="btn secondary" id="email-btn">Envoyer par email</button>
-    ${d.type==='devis' ? `<button class="btn secondary" id="edit-devis-btn">Modifier ce devis</button>` : ''}
+    <button class="btn secondary" id="edit-devis-btn">${d.type==='facture' ? 'Modifier la facture' : 'Modifier ce devis'}</button>
     ${d.type==='devis' ? `<button class="btn secondary" id="to-facture-btn">Transformer en facture</button>` : ''}
     ${d.type==='facture' ? `<button class="btn secondary" id="to-devis-btn">Mettre en devis</button>` : ''}
     ${d.type==='devis' ? `<button class="btn secondary" id="to-commande-btn">Transformer en commande Toshiba</button>` : ''}
