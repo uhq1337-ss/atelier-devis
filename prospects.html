@@ -200,6 +200,9 @@
   .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 20px; border-radius:12px; font-size:13px; font-weight:600; z-index:99; box-shadow:var(--shadow); }
   .warn{ background:var(--orange-soft); color:#b5590a; padding:10px 14px; border-radius:12px; font-size:12.5px; font-weight:600; margin-bottom:16px; }
   [hidden]{ display:none !important; }
+  .icon-btn.star{ font-size:19px; color:#c9ced9; }
+  .icon-btn.star.on{ color:#f5a623; }
+  .icon-btn.star:hover{ color:#f5a623; background:#fff6e5; }
   .embed .sidebar{ display:none; }
   .embed .main{ padding:18px 22px 40px; }
   .embed{ background:transparent; }
@@ -1726,7 +1729,362 @@ const SEED = [
 "besoin": "Cherchent une entreprise pour des travaux de clim / chauffage / ventilation dans leurs bâtiments."
 }
 ];
+const EXTRA = [
+{
+"id": "p3-520583253-0",
+"type": "prive",
+"categorie": "Restaurant / hôtel",
+"nom": "Sushi & Kimchi — Croissy-Sur-Seine",
+"ville": "Croissy-Sur-Seine",
+"adresse": "4 B Rue Des Ponts 78290 Croissy-Sur-Seine",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Sushi%20%26%20Kimchi%204%20B%20RUE%20DES%20PONTS%2078290%20CROISSY-SUR-SEINE",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Thanh Nghiep Nguyen."
+},
+{
+"id": "p3-931376628-1",
+"type": "prive",
+"categorie": "Restaurant / hôtel",
+"nom": "Tonton Ramen X Bon — Paris",
+"ville": "Paris",
+"adresse": "24 Rue Jean-Pierre Timbaud 75011 Paris",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Tonton%20Ramen%20X%20Bon%2024%20RUE%20JEAN-PIERRE%20TIMBAUD%2075011%20PARIS",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 02/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 02/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Jun Yoshikawa."
+},
+{
+"id": "p3-993460591-2",
+"type": "prive",
+"categorie": "Restaurant / hôtel",
+"nom": "Sraf — Forges",
+"ville": "Forges",
+"adresse": "Aire Des Jonchets Les Recompense 77130 Forges",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Sraf%20AIRE%20DES%20JONCHETS%20LES%20RECOMPENSE%2077130%20FORGES",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Dorian Jean-Pierre Edgard Robert Claire."
+},
+{
+"id": "p3-993460591-3",
+"type": "prive",
+"categorie": "Restaurant / hôtel",
+"nom": "Sraf — Forges",
+"ville": "Forges",
+"adresse": "Aire Des Jonchets La Grande Paro 77130 Forges",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Sraf%20AIRE%20DES%20JONCHETS%20LA%20GRANDE%20PARO%2077130%20FORGES",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Dorian Jean-Pierre Edgard Robert Claire."
+},
+{
+"id": "p3-528852643-4",
+"type": "prive",
+"categorie": "Restaurant / hôtel",
+"nom": "Maison Du Peuple — Clichy",
+"ville": "Clichy",
+"adresse": "39 Boulevard Du General Leclerc 92110 Clichy",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Maison%20Du%20Peuple%2039%20BOULEVARD%20DU%20GENERAL%20LECLERC%2092110%20CLICHY",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps."
+},
+{
+"id": "p3-922253943-5",
+"type": "prive",
+"categorie": "Santé (cabinet)",
+"nom": "Alexandre Ohayon — Levallois-Perret",
+"ville": "Levallois-Perret",
+"adresse": "90 Rue Rivay 92300 Levallois-Perret",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Alexandre%20Ohayon%2090%20RUE%20RIVAY%2092300%20LEVALLOIS-PERRET",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 16/09/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 16/09/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Alexandre Ohayon."
+},
+{
+"id": "p3-775726706-6",
+"type": "prive",
+"categorie": "Santé (cabinet)",
+"nom": "Association Marie Therese — Meudon",
+"ville": "Meudon",
+"adresse": "41 Avenue Du General Gallieni 92190 Meudon",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Association%20Marie%20Therese%2041%20AVENUE%20DU%20GENERAL%20GALLIENI%2092190%20MEUDON",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps."
+},
+{
+"id": "p3-775726706-7",
+"type": "prive",
+"categorie": "Santé (cabinet)",
+"nom": "Association Marie Therese — Paris",
+"ville": "Paris",
+"adresse": "40 Rue Miollis 75015 Paris",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Association%20Marie%20Therese%2040%20RUE%20MIOLLIS%2075015%20PARIS",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 20/11/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 20/11/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps."
+},
+{
+"id": "p3-972200018-8",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Finance Conseil — Evry-Courcouronnes",
+"ville": "Evry-Courcouronnes",
+"adresse": "6 Rue Du Bois Sauvage 91000 Evry-Courcouronnes",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Finance%20Conseil%206%20RUE%20DU%20BOIS%20SAUVAGE%2091000%20EVRY-COURCOURONNES",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps."
+},
+{
+"id": "p3-942502220-9",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Buchelay",
+"ville": "Buchelay",
+"adresse": "13 Boulevard De La Communaute 78200 Buchelay",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%2013%20BOULEVARD%20DE%20LA%20COMMUNAUTE%2078200%20BUCHELAY",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-10",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Rosny-Sous-Bois",
+"ville": "Rosny-Sous-Bois",
+"adresse": "32 Rue Jules Ferry 93110 Rosny-Sous-Bois",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%2032%20RUE%20JULES%20FERRY%2093110%20ROSNY-SOUS-BOIS",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-11",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Servon",
+"ville": "Servon",
+"adresse": "Avenue Pierre Guerin Rn19 77170 Servon",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%20AVENUE%20PIERRE%20GUERIN%20RN19%2077170%20SERVON",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-12",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Paris",
+"ville": "Paris",
+"adresse": "82 B Boulevard Du Montparnasse 75014 Paris",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%2082%20B%20BOULEVARD%20DU%20MONTPARNASSE%2075014%20PARIS",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-13",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Villiers-Sur-Marne",
+"ville": "Villiers-Sur-Marne",
+"adresse": "Zac Des Portes De Villiers 94350 Villiers-Sur-Marne",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%20ZAC%20DES%20PORTES%20DE%20VILLIERS%2094350%20VILLIERS-SUR-MARNE",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/11/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/11/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-14",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Velizy-Villacoublay",
+"ville": "Velizy-Villacoublay",
+"adresse": "31 Avenue De L'Europe 78140 Velizy-Villacoublay",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%2031%20AVENUE%20DE%20L%27EUROPE%2078140%20VELIZY-VILLACOUBLAY",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-15",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Tremblay-En-France",
+"ville": "Tremblay-En-France",
+"adresse": "Cc Aeroville - Aeroport Roissy Charles 30 Rue Des Buissons 93290 Tremblay-En-France",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%20CC%20AEROVILLE%20-%20AEROPORT%20ROISSY%20CHARLES%2030%20RUE%20DES%20BUISSONS%2093290%20TREMBLAY-EN-FRANCE",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-16",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Les Clayes-Sous-Bois",
+"ville": "Les Clayes-Sous-Bois",
+"adresse": "30 Rue Jacques Duclos 78340 Les Clayes-Sous-Bois",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%2030%20RUE%20JACQUES%20DUCLOS%2078340%20LES%20CLAYES-SOUS-BOIS",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-17",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Thiais",
+"ville": "Thiais",
+"adresse": "Centre Commercial Belle Epine 94320 Thiais",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%20CENTRE%20COMMERCIAL%20BELLE%20EPINE%2094320%20THIAIS",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-942502220-18",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Leon — Montevrain",
+"ville": "Montevrain",
+"adresse": "1 Rue Du Fontenelle Parc Commerc 77144 Montevrain",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Leon%201%20RUE%20DU%20FONTENELLE%20PARC%20COMMERC%2077144%20MONTEVRAIN",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 01/12/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 01/12/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Zoulikha Diaz-Lopez (Laoubi)."
+},
+{
+"id": "p3-695721902-19",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Aux Galeries De La Croisette — Courbevoie",
+"ville": "Courbevoie",
+"adresse": "Immeuble Tour Blanche 34 Place Des Corolles 92400 Courbevoie",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Aux%20Galeries%20De%20La%20Croisette%20IMMEUBLE%20TOUR%20BLANCHE%2034%20PLACE%20DES%20COROLLES%2092400%20COURBEVOIE",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 26/10/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 26/10/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Frédéric Jacky Louis Davignon."
+},
+{
+"id": "p3-338421688-20",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "E.Leclerc Relais — Meaux",
+"ville": "Meaux",
+"adresse": "44 Rue Aristide Briand 77100 Meaux",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=E.Leclerc%20Relais%2044%20RUE%20ARISTIDE%20BRIAND%2077100%20MEAUX",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 09/11/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 09/11/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Laurence Annie Garrouy (Bidart)."
+},
+{
+"id": "p3-498417005-21",
+"type": "prive",
+"categorie": "Bureaux / commerce",
+"nom": "Varedis — Varennes-Sur-Seine",
+"ville": "Varennes-Sur-Seine",
+"adresse": "Avenue Du 8 Mai 1945 77130 Varennes-Sur-Seine",
+"tel": "",
+"email": "",
+"site": "https://www.google.com/maps/search/?api=1&query=Varedis%20AVENUE%20DU%208%20MAI%201945%2077130%20VARENNES-SUR-SEINE",
+"lienLabel": "Google Maps",
+"note": "Ouvert le 30/09/2026",
+"statut": "a-contacter",
+"notes": "",
+"besoin": "Nouvelle adresse ouverte le 30/09/2026. Un local qui s'installe a souvent besoin de clim, donc bon moment pour appeler. Le téléphone est sur Google Maps. Dirigeant : Delphine Ginette Weiss (Duval)."
+}
+];
 const CAT_COLORS = {
+  "Restaurant / hôtel":"#e0568a", "Santé (cabinet)":"#0ea5b7", "Salle de sport":"#17b26a", "Bureaux / commerce":"#7a5af8",
   "Mairie / collectivité":"#3a5ef0", "Établissement public / État":"#ff8a4c", "Éducation / recherche":"#17b26a",
   "Hôpital / santé":"#e0568a", "Syndic de copropriété":"#b05ee0", "Installateur climatisation":"#0ea5b7",
   "Site web":"#c2671f", "Autre":"#aab1c2"
@@ -1734,7 +2092,7 @@ const CAT_COLORS = {
 const STATUT_LABELS = {"a-contacter":"À contacter","contacte":"Contacté","relance":"Relance prévue","converti":"Converti","perdu":"Perdu"};
 const STATUT_CLASS  = {"a-contacter":"s-a-contacter","contacte":"s-contacte","relance":"s-relance","converti":"s-converti","perdu":"s-perdu"};
 
-const state = { authenticated:false, user:null, prospects:[], offline:false, f:{search:'',cat:'',ville:'',statut:''}, modal:false };
+const state = { authenticated:false, user:null, prospects:[], offline:false, f:{search:'',cat:'',ville:'',statut:'',type:'prive',fav:false}, modal:false };
 
 const catColor = c => CAT_COLORS[c] || "#aab1c2";
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1762,6 +2120,9 @@ async function loadAll(){
   const parNom = new Map(SEED.map(x=>[x.nom, x.besoin]));
   let modif = false;
   list.forEach(p=>{ if(!p.besoin && parNom.get(p.nom)){ p.besoin = parNom.get(p.nom); modif = true; } });
+  const ids = new Set(list.map(p=>p.id));
+  const ajout = EXTRA.filter(x=>!ids.has(x.id)).map(x=>({...x, addedAt: Date.now()}));
+  if(ajout.length){ list = list.concat(ajout); modif = true; }
   if(modif) await sset('prospects', list);
   state.prospects = list;
 }
@@ -1841,8 +2202,10 @@ function bindLogin(){
 }
 
 function filtered(){
-  const {search,cat,ville,statut} = state.f, s = search.trim().toLowerCase();
+  const {search,cat,ville,statut,type,fav} = state.f, s = search.trim().toLowerCase();
   return state.prospects.filter(p=>{
+    if(type && (p.type||'public')!==type) return false;
+    if(fav && !p.fav) return false;
     if(cat && p.categorie!==cat) return false;
     if(ville && p.ville!==ville) return false;
     if(statut && p.statut!==statut) return false;
@@ -1890,7 +2253,7 @@ function renderShell(){
     </aside>
     <main class="main">
       <div class="topline">
-        <h1 class="pagetitle">Prospects <small style="font-size:11px;font-weight:600;color:#aab1c2;margin-left:8px">version 30/11 · 15h20</small></h1>
+        <h1 class="pagetitle">Prospects <small style="font-size:11px;font-weight:600;color:#aab1c2;margin-left:8px">version 30/11 · 16h05</small></h1>
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
           <input type="search" id="search" value="${esc(f.search)}" placeholder="Rechercher un nom, une adresse, un téléphone…"></div>
       </div>
@@ -1909,6 +2272,8 @@ function renderShell(){
       <div class="tablepanel">
         <div class="tablehead"><h2>Tous les prospects</h2>
           <div class="filters">
+            <select id="filterType"><option value="prive" ${f.type==='prive'?'selected':''}>Entreprises privées</option><option value="public" ${f.type==='public'?'selected':''}>Marchés publics</option><option value="" ${f.type===''?'selected':''}>Tous</option></select>
+            <button class="btn ${f.fav?'primary':''}" id="btnFav">★ Favoris (${P.filter(p=>p.fav).length})</button>
             <select id="filterCat"><option value="">Catégorie</option>${cats.map(c=>`<option ${f.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
             <select id="filterVille"><option value="">Ville</option>${villes.map(v=>`<option ${f.ville===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
             <select id="filterStatut"><option value="">Statut</option>${Object.entries(STATUT_LABELS).map(([k,l])=>`<option value="${k}" ${f.statut===k?'selected':''}>${l}</option>`).join('')}</select>
@@ -1917,7 +2282,7 @@ function renderShell(){
             <button class="btn primary" id="btnAdd">+ Ajouter</button>
           </div></div>
         <div style="overflow-x:auto;"><table>
-          <thead><tr><th style="width:34%">Prospect / ils cherchent quoi</th><th style="width:13%">Catégorie</th><th style="width:15%">Contact</th><th style="width:9%">Échéance</th><th style="width:14%">Statut</th><th style="width:13%">Notes</th><th style="width:9%"></th><th style="width:24px"></th></tr></thead>
+          <thead><tr><th style="width:34%">Prospect / ils cherchent quoi</th><th style="width:13%">Catégorie</th><th style="width:15%">Contact</th><th style="width:9%">Échéance</th><th style="width:14%">Statut</th><th style="width:13%">Notes</th><th style="width:9%"></th><th style="width:24px"></th><th style="width:28px"></th></tr></thead>
           <tbody>${list.map(rowHtml).join('')}</tbody></table>
           ${list.length ? '' : '<div class="empty">Aucun prospect ne correspond à ces filtres.</div>'}</div>
       </div>
@@ -1930,12 +2295,13 @@ function rowHtml(p){
   return `<tr>
     <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar" style="width:32px;height:32px;border-radius:10px;font-size:11.5px;background:${cc}">${esc(initials(p.nom))}</div><div><div class="pname">${esc(p.nom)}</div><div class="paddr">${esc(p.adresse||'')}</div>${p.besoin?`<div class="paddr" style="margin-top:4px;color:#4b5266;font-size:12.5px;line-height:1.45;max-width:380px;white-space:normal">${esc(p.besoin)}</div>`:''}</div></div></td>
     <td><span class="catpill" style="background:${cc}22;color:${cc}">${esc(p.categorie)}</span></td>
-    <td>${p.tel?`<div><a class="tel" href="tel:${esc(p.tel)}">${esc(p.tel)}</a></div>`:(p.email?'':'<div class="note">—</div>')}${p.email?`<div><a class="site" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>`:''}${/^https?:\/\//i.test(p.site||'')?`<div><a class="site" href="${esc(p.site)}" target="_blank" rel="noopener">Avis ↗</a></div>`:''}</td>
+    <td>${p.tel?`<div><a class="tel" href="tel:${esc(p.tel)}">${esc(p.tel)}</a></div>`:(p.email?'':'<div class="note">—</div>')}${p.email?`<div><a class="site" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>`:''}${/^https?:\/\//i.test(p.site||'')?`<div><a class="site" href="${esc(p.site)}" target="_blank" rel="noopener">${esc(p.lienLabel||'Avis')} ↗</a></div>`:''}</td>
     <td><span class="note">${esc(p.note||'—')}</span></td>
     <td><select class="statut-pill ${STATUT_CLASS[p.statut]}" data-statut="${esc(p.id)}">${Object.entries(STATUT_LABELS).map(([k,l])=>`<option value="${k}" ${p.statut===k?'selected':''}>${l}</option>`).join('')}</select></td>
     <td><input class="notes-input" data-notes="${esc(p.id)}" value="${esc(p.notes||'')}" placeholder="—"></td>
     <td>${p.clientId ? '<span class="is-client">✓ Client</span>' : p.statut==='converti' ? `<button class="btn small green" data-convert="${esc(p.id)}">Convertir en client</button>` : ''}</td>
     <td><button class="icon-btn" data-del="${esc(p.id)}" title="Supprimer">✕</button></td>
+    <td><button class="icon-btn star ${p.fav?'on':''}" data-fav="${esc(p.id)}" title="Mettre en favori">${p.fav?'★':'☆'}</button></td>
   </tr>`;
 }
 function modalHtml(){
@@ -1974,6 +2340,12 @@ function bindShell(){
   $('search').oninput = e=>{ state.f.search = e.target.value; render(); };
   $('filterCat').onchange = e=>{ state.f.cat = e.target.value; render(); };
   $('filterVille').onchange = e=>{ state.f.ville = e.target.value; render(); };
+  $('filterType').onchange = e=>{ state.f.type = e.target.value; render(); };
+  $('btnFav').onclick = ()=>{ state.f.fav = !state.f.fav; render(); };
+  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick = async ()=>{
+    const id = b.dataset.fav;
+    await mutate(l=>{ const q=l.find(x=>x.id===id); if(q) q.fav = !q.fav; }); render();
+  });
   $('filterStatut').onchange = e=>{ state.f.statut = e.target.value; render(); };
   $('btnAdd').onclick = ()=>{ state.modal = true; render(); };
   if(state.modal){
@@ -1983,7 +2355,7 @@ function bindShell(){
       const nom = $('fNom').value.trim();
       if(!nom){ alert('Le nom est obligatoire.'); return; }
       const p = { id:uid(), nom, categorie:$('fCat').value, ville:$('fVille').value.trim()||'Paris', adresse:$('fAdresse').value.trim(),
-        tel:$('fTel').value.trim(), site:$('fSite').value.trim(), note:'—', statut:'a-contacter', notes:'', addedAt:Date.now() };
+        tel:$('fTel').value.trim(), site:$('fSite').value.trim(), note:'—', statut:'a-contacter', notes:'', type:'prive', addedAt:Date.now() };
       state.modal = false;
       await mutate(l=>l.push(p)); render(); toast('Prospect ajouté');
     };
