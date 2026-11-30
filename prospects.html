@@ -267,33 +267,1357 @@ async function sset(key, value){
 }
 
 // ---------- Données ----------
+const SEED_VERSION = 2;   // changer ce numéro remplace toute la liste des prospects (à ne faire qu'exprès)
 const SEED = [
-  {categorie:"Syndic de copropriété", nom:"Syndic Grand Paris", ville:"Paris", adresse:"31 Rue de Coulmiers, Paris", tel:"+33 6 79 79 07 27", site:"https://www.syndicgrandparis.com/", note:"5.0 (10 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Syndic-Paris.fr", ville:"Paris", adresse:"50 Bd Saint-Marcel, Paris", tel:"+33 7 56 82 34 55", site:"http://www.syndic-paris.fr/", note:"5.0 (13 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Syndic 75017", ville:"Paris", adresse:"100 Rue Jouffroy d'Abbans, Paris", tel:"+33 1 42 22 34 00", site:"http://www.syndic-75.com/", note:"4.1 (63 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"SOGI", ville:"Paris", adresse:"5B Rue de l'Asile Popincourt, Paris", tel:"+33 1 40 33 83 83", site:"https://atrium-gestion.fr/nos-agences/sogi/", note:"3.4 (213 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Atrium Gestion", ville:"Paris", adresse:"4 Rue d'Argenson, Paris", tel:"+33 1 56 59 25 25", site:"https://www.atrium-gestion.fr/", note:"3.5 (280 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Cabinet PG Lance et Compagnie", ville:"Paris", adresse:"2 Rue de Châteaudun, Paris", tel:"+33 1 49 53 96 61", site:"https://atrium-gestion.fr/nos-agences/pg-lance-cie/", note:"3.8 (102 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Cabinet Masson", ville:"Paris", adresse:"60 Boulevard de Charonne, Paris", tel:"+33 1 43 73 26 60", site:"http://cabinetmasson.fr/", note:"2.6 (192 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Syndic-paris.fr - Paris 7", ville:"Paris", adresse:"80 Rue de Grenelle, Paris", tel:"+33 7 56 82 34 55", site:"https://www.syndic-paris.fr/syndic-de-copropriete-paris/syndic-de-copropriete-paris-7e", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Syndic-paris.fr - Paris 17", ville:"Paris", adresse:"8 Rue Salneuve, Paris", tel:"+33 7 56 82 34 55", site:"https://www.syndic-paris.fr/syndic-de-copropriete-paris/syndic-de-copropriete-paris-17e", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"La Régie Parisienne de l'Immobilier", ville:"Paris", adresse:"23 Rue de Berri, Paris", tel:"+33 1 58 05 40 00", site:"https://www.regieparisienne.immo/", note:"4.9 (62 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Syndic de copropriété", nom:"Delon Syndic de Copropriété", ville:"Paris", adresse:"27 Rue Letellier, Paris", tel:"+33 1 83 62 06 35", site:"http://www.amg-gestion.com/", note:"4.3 (28 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Climatisation Paris 1 - Petitjean Multiservices", ville:"Paris", adresse:"55 Rue St Denis, Paris", tel:"+33 1 85 08 87 45", site:"https://paris-1.climatisation-paris.eu/", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Abd'Clim - Climatisation Paris 4", ville:"Paris", adresse:"14 Rue des Archives, Paris", tel:"+33 9 75 13 07 53", site:"https://abdclim-climatisation-paris-4.fr/", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Climatisation Paris 4 - Petitjean Multiservices", ville:"Paris", adresse:"14 Rue Simon le Franc, Paris", tel:"+33 1 85 08 87 62", site:"https://paris-4.climatisation-paris.eu/", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Btqualit Entretien-Dépannage", ville:"Paris", adresse:"11 Rue des Halles, Paris", tel:"", site:"https://btqualit-entretien-depannage.fr/", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Climcozy Paris", ville:"Paris", adresse:"6 Bd de Bonne Nouvelle, Paris", tel:"+33 9 72 14 64 15", site:"http://clim-cozy.fr/", note:"4.8 (59 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Clim'Paris Entretien-Dépannage-Installation", ville:"Paris", adresse:"163 Rue Saint-Honoré, Paris", tel:"+33 9 72 20 19 28", site:"https://www.clim-paris75.fr/", note:"Pas d'avis", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"CLIM Paris 3", ville:"Paris", adresse:"8 Rue Blondel, Paris", tel:"+33 1 84 23 16 42", site:"https://clim-paris-2-3.netlify.app/", note:"5.0 (5 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Climatisation Paris 04", ville:"Paris", adresse:"14 Rue Charles V, Paris", tel:"+33 1 89 31 94 65", site:"https://www.climatisation-paris-04.fr/", note:"5.0 (12 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Rge France Ecologie", ville:"Paris", adresse:"15 Rue des Halles, Paris", tel:"+33 1 76 31 14 57", site:"", note:"2.0 (23 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"Clim Paris 1", ville:"Paris", adresse:"1 Rue Saint-Florentin, Paris", tel:"+33 1 84 23 16 41", site:"https://clim-paris-1er.netlify.app/", note:"5.0 (21 avis)", statut:"a-contacter", notes:""},
-  {categorie:"Installateur climatisation", nom:"ILMGCLIM", ville:"Paris", adresse:"17 Rue du Mail, Paris", tel:"+33 1 85 11 37 10", site:"https://proschools.it.com/", note:"5.0 (2 avis)", statut:"a-contacter", notes:""}
+{
+"categorie": "Établissement public / État",
+"nom": "Musee Du Louvre",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 40 20 55 38",
+"email": "margault.menard@louvre.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-115394",
+"note": "Limite 07/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — TRAVAUX D’ENTRETIEN, CHAUFFAGE, VENTILATION, CLIMATISATION, DESENFUMAGE, PLOMBERIE DE L’ETABLISSEMENT PUBLIC DU MUSEE DU LOUVRE"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie De Courdimanche",
+"ville": "Courdimanche",
+"adresse": "",
+"tel": "+33 1 61 03 19 32",
+"email": "g.just@ville-courdimanche.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-112828",
+"note": "Limite 31/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — EXPLOITATION DES INSTALLATIONS DE CHAUFFAGE, DE PRODUCTION D'EAU CHAUDE SANITAIRE, DE TRAITEMENT D'AIR, D'EAU, DE VENTILATION ET CLIMATISATION DES BATIMENTS COM"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Spl Pariseine",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 88 84 00",
+"email": "appel.offres@pariseine.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-113120",
+"note": "Limite 21/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Travaux de déploiement des dispositifs de rafraichissement, d'ombrage et de brumisation dans les cours et parvis d'écoles, de collèges et de crèches à Paris"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Sid Idf",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 39 21 31 09",
+"email": "valentin.simonet@intradef.gouv.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-111853",
+"note": "Limite 12/01/2027",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Maintenance opérationnelle multitechnique à dominante électricité et climatisation sur le périmètre du secteur nord de l’USID de Versailles"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Senat-DAPJ",
+"ville": "Paris 6",
+"adresse": "75006 Paris 6",
+"tel": "+33 1 42 34 22 10",
+"email": "Marches-apj@senat.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-112459",
+"note": "Limite 18/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — RENOVATION DES INSTALLATIONS DE CHAUFFAGE ET DE RAFRAICHISSEMENT DU BÂTIMENT D"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "Assistance Publique Hôpitaux de Paris, Achats Centraux Hôteliers, Alimentaires et Technologiques",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "secretariat.hotelier-restauration.aca@aphp.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-111235",
+"note": "Limite 18/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Fourniture, livraison de climatiseurs et location de climatiseurs pour l'APHP"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Centre National De La Recherche Scientifique",
+"ville": "Gif Sur Yvette",
+"adresse": "91190 Gif Sur Yvette",
+"tel": "+33 1 69 82 33 26",
+"email": "dr04.achats@cnrs.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-111299",
+"note": "Limite 04/01/2027",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Remplacement complet des équipements de production de froid et remplacement partiel de la distribution des salles blanches des bâtiments 105 et 121 de l’IAS du "
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune D'Aubergenville",
+"ville": "Aubergenville",
+"adresse": "",
+"tel": "+33 1 30 90 45 02",
+"email": "commandepublique@aubergenville.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-110147",
+"note": "Limite 17/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — MARCHE GLOBAL DE PERFORMANCE - CONTRAT D'EXPLOITATION DES INSTALLATIONS DE CHAUFFAGE, EAU CHAUDE SANITAIRE, VENTILATION ET CLIMATISATION + TRAVAUX P5"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Eppghv",
+"ville": "Paris",
+"adresse": "75019 Paris",
+"tel": "",
+"email": "j.rocard@villette.com",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-109198",
+"note": "Limite 14/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — TRAVAUX DE REMISE AUX NORMES D’INSTALLATIONS DE VENTILATION CVC DE L’ATELIER BOIS ET DE RESEAUX DIVERS DE LA GRANDE HALLE"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune de Pontault-Combault",
+"ville": "Pontault-Combault",
+"adresse": "77347 Pontault-Combault",
+"tel": "+33 1 70 05 47 53",
+"email": "marchespublics@pontault-combault.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-108705",
+"note": "Limite 07/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Travaux d’installation de climatiseurs dans les bâtiments communaux"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Sénat",
+"ville": "Paris",
+"adresse": "75006 Paris",
+"tel": "+33 1 42 34 22 10",
+"email": "marches-apj@senat.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-108200",
+"note": "Limite 07/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Accord-cadre de travaux de chauffage, ventilation, climatisation, désenfumage et plomberie (CVCD-P)"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville De Chelles",
+"ville": "Chelles",
+"adresse": "77505 Chelles",
+"tel": "+33 1 64 72 84 84",
+"email": "dcp@chelles.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-107372",
+"note": "Limite 01/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Travaux d'installation de systèmes de climatisation pour le rafraîchissement d'une pièce dans les 37 écoles de la Ville de Chelles"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Universite Paris Est Creteil",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 45 17 10 56",
+"email": "dafachat@u-pec.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-106105",
+"note": "Limite 03/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Les travaux de rénovation de plomberie, d’électricité et de chauffage, ventilation et climatisation des différents Campus de l’Université Paris Est Créteil Val-"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie du Perreux sur Marne",
+"ville": "Perreux Sur Marne",
+"adresse": "",
+"tel": "+33 1 48 71 72 41",
+"email": "marches.publics@leperreux94.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-103927",
+"note": "Limite 04/12/2026",
+"statut": "a-contacter",
+"notes": "Appel d'offres ouvert — Marché d'exploitation des installations techniques (PF/PFI/P2/P3(R)/P5) - Chauffage, Climatisation, Ventilation - Années 2027-2031"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville De Paris",
+"ville": "Paris",
+"adresse": "",
+"tel": "",
+"email": "dfa-bm1@paris.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-113603",
+"note": "Publié 25/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Régularisation climatiseurs et ventilateurs BRICO CROIX NIVERT"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "GENERIA, syndicat mixte ouvert de chaleur et de froid urbain",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 47 75 96 29",
+"email": "contrat@generia.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-112388",
+"note": "Publié 20/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Concession du service public de production, transport et distribution de chaleur et de froid du secteur « Front de Seine »"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Cnrs - Ifsem",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 60 56 66 30",
+"email": "laetitia.carena@cnrs.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-110751",
+"note": "Publié 15/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — ATTRIBUTION - Maintenance des installations CVC, ECS et traitement d’air des locaux à environnement et empoussièrement contrôlé pour les Délégations CNRS franci"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "EPCC Théâtre de Sénart, Scène Nationale",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 60 34 53 92",
+"email": "fjullian@theatre-senart.com",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-107992",
+"note": "Publié 07/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Prestations de services : maintenance des installations CVC 2026 2030"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "Efs Ile-De-France",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 43 90 50 00",
+"email": "marches-publics.idf@efs.sante.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-107546",
+"note": "Publié 06/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance préventive et corrective des installations de CVC, production d’eau chaude sanitaire, traitement d’air et prestations associées pour l’unité d’ingén"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville d'Elancourt",
+"ville": "Elancourt",
+"adresse": "78995 Elancourt",
+"tel": "+33 1 30 66 45 35",
+"email": "",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-106863",
+"note": "Publié 03/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Accord-Cadre A Bons De Commande Mono Attributaire De Travaux De Grosses Reparations, Ameliorations Et De Mises En Conformite Des Installations De Chauffage, Ven"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "MEN / RECT- 75 - Rectorat de PARIS - Chancellerie",
+"ville": "Paris",
+"adresse": "75005 Paris",
+"tel": "",
+"email": "virginie.vivier@ac-paris.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-106984",
+"note": "Publié 03/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — RÉNOVATION D’INSTALLATIONS DE CLIMATISATION DANS L’ENSEMBLE IMMOBILIER SORBONNE"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Inserm Dr Paris Idf Centre Nord",
+"ville": "Paris",
+"adresse": "75013 Paris",
+"tel": "",
+"email": "achats.dr-idfcn@inserm.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-106246",
+"note": "Publié 02/11/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux relatif au remplacement du groupe froid de production d'eau glacée du site Institut de Recherche Saint-Louis (IRSL) - INSERM U1342"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Région Ile de France",
+"ville": "Saint-Ouen-Sur-Seine",
+"adresse": "93400 Saint-Ouen-Sur-Seine",
+"tel": "+33 1 53 85 53 85",
+"email": "contact.consultations@iledefrance.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-103909",
+"note": "Publié 26/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Mission de maîtrise d’œuvre en vue des travaux de rafraîchissement et de modernisation des locaux – 3 lots"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Carmf",
+"ville": "Paris",
+"adresse": "75841 Paris",
+"tel": "+33 1 40 68 32 00",
+"email": "contrats@carmf.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-103860",
+"note": "Publié 26/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de réfection des équipements de CVC et de remise à niveau de la GTB de l'immeuble 8 Place d'Iéna, Paris"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "VILLE de PARIS - DFA - SDA",
+"ville": "Paris - Dfa - Sda",
+"adresse": "",
+"tel": "+33 1 71 27 02 64",
+"email": "dfa-bm1@paris.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-103107",
+"note": "Publié 25/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Climatiseurs pour la période de canicule de l'été 2026"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Mairie De Saint Cyr L'Ecole",
+"ville": "Saint Cyr L'Ecole",
+"adresse": "",
+"tel": "+33 1 30 14 82 06",
+"email": "ynedjari@saintcyr78.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-103229",
+"note": "Publié 25/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation des installations de chauffage, d'eau chaude sanitaire, de ventilation et de climatisation."
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Caisse Primaire D'Assurance Maladie De L'Essonne",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 6 66 56 64 32",
+"email": "marches.contrats.cpam-essonne@assurance-maladie.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-101127",
+"note": "Publié 18/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Accord-cadre de maintenance des installations techniques de plomberie, de chauffage, de ventilation et de climatisation des immeubles du siège social de la Cais"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune de Vélizy-Villacoiublay",
+"ville": "Vélizy-Villacoiublay",
+"adresse": "",
+"tel": "+33 1 34 58 50 00",
+"email": "marchespublics@velizy-villacoublay.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-100600",
+"note": "Publié 18/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation des installations de chauffage et de climatisation des bâtiments communaux"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "Etablissement Public de Santé de Ville-Evrard",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 43 09 31 44",
+"email": "marches.dahl@epsve.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-100340",
+"note": "Publié 17/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché Public Global de Performance pour l'Exploitation-maintenance des installations de Chauffage, Ventilation, Climatisation (CVC) avec garantie de performanc"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "CNRS Délégation IDF Villejuif",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 49 58 35 29",
+"email": "PoleachatsIFSeM@cnrs.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-99923",
+"note": "Publié 16/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — MISSION D’ACCOMPAGNEMENT ET DE SUIVI DU MARCHE DE MAINTENANCE CVC, ECS ET TRAITEMENT D’AIR DES LOCAUX A ENVIRONNEMENT ET EMPOUSSIEREMENT CONTROLE DES DELEGATION"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Asnr Fontenay",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 58 35 91 56",
+"email": "guillaume.barral@asnr.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-100576",
+"note": "Publié 16/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de modernisation des installations aérauliques (CVC-Régulation-GTB-Electricité-Equilibrage) des laboratoires du bâtiment C4, sur le site ASNR du Vésinet"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Prefecture De Police De Paris",
+"ville": "Paris",
+"adresse": "75017 Paris",
+"tel": "",
+"email": "mouna.ghrab@pompiersparis.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-98925",
+"note": "Publié 13/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de rénovation des systèmes de ventilation, climatisation et chauffage de plateforme d'appels d'urgence"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "ville de Le Vésinet",
+"ville": "Le Vésinet",
+"adresse": "",
+"tel": "+33 1 30 15 47 00",
+"email": "marches.publics@levesinet.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-96274",
+"note": "Publié 07/10/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché d'exploitation des installations de chauffage, de production ECS, de ventilation, de climatisation et de hottes de cuisine des bâtiments communaux"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "EPA / Musée de l'Armée",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 42 37 63",
+"email": "marches@musee-armee.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-90586",
+"note": "Publié 20/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Prestations de maintenance et travaux d’amélioration des installations de chauffage, de traitement d’air et de climatisation du musée de l’Armée"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie De Romainville",
+"ville": "Romainville",
+"adresse": "",
+"tel": "+33 1 49 20 20 00",
+"email": "greffe.ta-montreuil@juradm.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-88873",
+"note": "Publié 16/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché public d'exploitation et de maintenance des installations de chauffage, ventilation, climatisation, d'eau chaude sanitaire et de traitement d'eau"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Centre Informatique Douanier",
+"ville": "Osny",
+"adresse": "95520 Osny",
+"tel": "+33 9 70 28 02 48",
+"email": "cid-pole-achats@douane.finances.gouv.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-89320",
+"note": "Publié 15/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — TRAVAUX DE CLIMATISATION D’UNE SALLE INFORMATIQUE « SALLE QOB » POUR L’EXTENSION DU DATACENTRE DU CENTRE INFORMATIQUE DOUANIER – AJOUT DE BAIES / CID MAPA n° 20"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie d'Ozouer-le-Voulgis",
+"ville": "Ozouer Le Voulgis",
+"adresse": "77390 Ozouer Le Voulgis",
+"tel": "+33 1 64 07 56 41",
+"email": "direction@village-ozouer-le-voulgis.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-89146",
+"note": "Publié 15/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Réhabilitation du complexe Saint Victor à OZOUER-le VOULGIS: couverture, isolation et système de chauffage/climatisation"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Bagneux",
+"ville": "Bagneux",
+"adresse": "92220 Bagneux",
+"tel": "+33 1 42 31 60 00",
+"email": "marches@mairie-bagneux.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-88758",
+"note": "Publié 14/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Accord-cadre de travaux CVC à bons de commande"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Chi Creteil",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 57 02 24 36",
+"email": "cellulemarches@chicreteil.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-87575",
+"note": "Publié 11/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — PROJET 01 RELOCALISATION DE LA SSPI ET DU BLOC ENDOSCOPIE DU CENTRE HOSPITALIER INTERCOMMUNAL DE VILLENEUVE-SAINT-GEORGES - LOT 04A CHAUFFAGE VENTILATION CLIMAT"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Resah",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 55 78 54 54",
+"email": "hotellerie@resah.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-86013",
+"note": "Publié 06/09/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — FOURNITURE DE SOLUTIONS DE RAFRAICHISSEMENT (CLIMATISEURS MOBILES, VENTILATEURS ET AUTRES PRODUITS)"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Dir Interregionale Sces Penitentiaires",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "LISTEDRSPPARISCELLULEMARCHE@justice.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-83641",
+"note": "Publié 28/08/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — EXPLOITATION, ENTRETIEN, MAINTENANCE ET DE CONDUITE DES EQUIPEMENTS CVC (CHAUFFAGE, VENTILATION, CLIMATISATION) ET DE PLOMBERIE SANITAIRE DU CENTRE PENITENTIAIR"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune de Montmagny",
+"ville": "Montmagny",
+"adresse": "",
+"tel": "+33 1 34 28 68 79",
+"email": "Moussa.Dia@ville-montmagny.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-81069",
+"note": "Publié 19/08/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — EXPLOITATION DES INSTALLATIONS DE CHAUFFAGE ET DE PRODUCTION D'ECS, DE VENTILATION ET TRAITEMENT D'AIR, ET DE CLIMATISATION, DES BATIMENTS COMMUNAUX"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "France Travail Ile-De-France",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "ingrid.jean-louis@francetravail.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-80905",
+"note": "Publié 17/08/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux public d'aménagement et gros œuvre, d'électricité et de CVC/Plomberie de l'agence France Travail Montrouge"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Ept Gpso",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 30 17 34 00",
+"email": "greffe.ta-cergy-pontoise@juradm.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-78152",
+"note": "Publié 06/08/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation maintenance des installations de chauffage, ventilation et climatisation (PF et PFI)"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune Nouvelle De Saint-Denis",
+"ville": "Nouvelle De Saint-Denis",
+"adresse": "",
+"tel": "+33 1 49 33 68 51",
+"email": "mp_achats@saintdenis.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-76884",
+"note": "Publié 02/08/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Accord-cadre pour l'exploitation et la maintenance des installations CVC (chauffage, ventilation, climatisation) des bâtiments communaux de la commune nouvelle "
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Centre d'Action Sociale de la Ville de Paris (CASVP)",
+"ville": "Paris (Casvp)",
+"adresse": "",
+"tel": "+33 1 44 59 44 00",
+"email": "ceren.boztas-aydin@paris.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-75114",
+"note": "Publié 29/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance préventive et corrective des installations de ventilation mécanique contrôlée, de rafraichissement et des équipements associés, des centrales de tra"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Ecole Normale Superieure - Psl",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 32 30 88",
+"email": "marches.publics@ens.psl.eu",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-74040",
+"note": "Publié 25/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation et maintenance “Chauffage Ventilation Climatisation” (CVC)"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "Assistance Publique Hopitaux De Paris",
+"ville": "Paris",
+"adresse": "75013 Paris",
+"tel": "+33 1 42 17 64 11",
+"email": "secretariat.cellule-marches@psl.aphp.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-73799",
+"note": "Publié 24/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation et entretien des installations de chauffage, ventilation, climatisation et production d'eau chaude sanitaire du groupe hospitalo-universitaire APHP"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Préfecture de Police de Paris",
+"ville": "Île-de-France",
+"adresse": "75004 Île-de-France",
+"tel": "",
+"email": "pp-die-djb-bmi-polejuridique@interieur.gouv.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-74018",
+"note": "Publié 23/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance des installations de chauffage, de production et de distribution d’eau chaude sanitaire, de ventilation, de traitement de l’air et de climatisation "
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Centre Hospitalier De Saint-Denis",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 69 74 19 74",
+"email": "johanna.decastro@ghtpdfr.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-70901",
+"note": "Publié 17/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — EXPLOITATION ET DE MAINTENANCE DES INSTALLATIONS DE CHAUFFAGE, VENTILATION, CLIMATISATION, EAU CHAUDE SANITAIRE, PLOMBERIE PRIMAIRE, BALNÉOTHÉRAPIE"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Colombes",
+"ville": "Colombes",
+"adresse": "92700 Colombes",
+"tel": "+33 1 47 60 80 00",
+"email": "",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-71489",
+"note": "Publié 17/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de génie climatique pour cinq (5) bâtiments de la Ville de Colombes"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Université Paris Dauphine - PSL",
+"ville": "Paris",
+"adresse": "75775 Paris",
+"tel": "+33 1 44 05 41 63",
+"email": "servicemarches@dauphine.psl.eu",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-71456",
+"note": "Publié 17/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de ventilation des amphithéâtres A10&11"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Ecole nationale vétérinaire d'Alfort",
+"ville": "Maisons-Alfort",
+"adresse": "94700 Maisons-Alfort",
+"tel": "+33 1 43 96 72 40",
+"email": "marches@vet-alfort.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-70513",
+"note": "Publié 15/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux travaux de climatisation et de ventilation pour l’amélioration du confort thermique des occupants du Bâtiment Guérin de l'EnvA."
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Eppdcsi - Universcience Etablissement public à caractère industriel et commercial créé par décret interministériel du 3 décembre 2009",
+"ville": "Paris",
+"adresse": "75008 Paris",
+"tel": "+33 1 40 05 80 65",
+"email": "",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-69400",
+"note": "Publié 10/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché de travaux de remise en état des espaces dans la mezzanine du Planétarium : Chauffage, ventilation, climatisation (Cvc) et éclairage"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie d'Orly",
+"ville": "Orly",
+"adresse": "94310 Orly",
+"tel": "+33 1 48 90 20 57",
+"email": "",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-68952",
+"note": "Publié 09/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marche De Travaux Et Entretien Relatifs Aux Installations De Ventilation (Vmc), De Climatisation Fixes Et Mobiles Et Aux Purificateurs D'Air Des Bâtiments Commu"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune de Lisses",
+"ville": "Lisses",
+"adresse": "",
+"tel": "+33 1 69 11 40 50",
+"email": "valdomar.ka@ville-lisses.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-66558",
+"note": "Publié 05/07/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation des installations de chauffage, de production d’eau chaude sanitaire, de climatisation et de traitement de l’air des bâtiments communaux."
+},
+{
+"categorie": "Établissement public / État",
+"nom": "CPAM du Val-d'Oise",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 34 22 24 44",
+"email": "AKPENEMAWU.ASSOGBA@assurance-maladie.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-63562",
+"note": "Publié 28/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Prestations d’exploitation et de maintenance préventive et corrective des installations de génie climatique sur les sites de la CPAM du Val-d’Oise."
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune de Nanterre",
+"ville": "Nanterre",
+"adresse": "",
+"tel": "+33 1 47 29 50 50",
+"email": "service.commandepublique@mairie-nanterre.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-61686",
+"note": "Publié 24/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de production et de distribution de chauffage, de ventilation et de climatisation dans les bâtiments communaux de la Ville de Nanterre."
+},
+{
+"categorie": "Établissement public / État",
+"nom": "ETBT du Château de Versailles",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 30 83 78 13",
+"email": "bmdpj@chateauversailles.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-60435",
+"note": "Publié 19/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — CONDUITE, MAINTENANCE ET TRAVAUX SUR LES INSTALLATIONS DE CHAUFFAGE, VENTILATION, CLIMATISATION, DESENFUMAGE, PLOMBERIE SANITAIRE ET PLOMBERIE INCENDIE"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Sci Meca Hoche",
+"ville": "Courbevoie",
+"adresse": "92400 Courbevoie",
+"tel": "+33 6 95 22 16 00",
+"email": "lemaire.s@scimh.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-60642",
+"note": "Publié 18/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — TRAVAUX DE REHABILATATION DES INSTALLATIONS DE CLIMATISATION VENTILATION ET CHAUFFAGE"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Assemblée nationale",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 40 63 83 38",
+"email": "daip.marches@assemblee-nationale.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-59809",
+"note": "Publié 17/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux génie climatique"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Villeneuve le roi",
+"ville": "Villeneuve Le Roi",
+"adresse": "",
+"tel": "+33 1 60 56 66 30",
+"email": "greffe.ta-melun@juradm.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-58729",
+"note": "Publié 16/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance préventive et curative des installations de génie climatique, chauffage, traitement d'eau, ventilation et production d'eau chaude sanitaire des bâti"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Musée National Arts Asiatiques Guimet",
+"ville": "Paris",
+"adresse": "75116 Paris",
+"tel": "",
+"email": "baptiste.cizek@guimet.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-57791",
+"note": "Publié 11/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — REMPLACEMENT DES ARMOIRES DE CLIMATISATION ACL DU SITE IENA"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Massy",
+"ville": "Massy",
+"adresse": "91300 Massy",
+"tel": "+33 1 60 13 74 64",
+"email": "",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-56926",
+"note": "Publié 09/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance préventive et corrective des climatisations mobiles et fixes de la Ville de Massy"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "Efs-Idf",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 43 90 50 00",
+"email": "marches-publics.idf@efs.sante.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-53564",
+"note": "Publié 03/06/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance des installations de CVC, de production d’eau chaude sanitaire de traitement d’air et prestations associées pour l’unité d’ingénierie et de thérapie"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville de Livry-Gargan",
+"ville": "Livry-Gargan",
+"adresse": "",
+"tel": "+33 1 41 70 88 54",
+"email": "catherine.bourquin@livry-gargan.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-52639",
+"note": "Publié 30/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — CONTRAT D'EXPLOITATION DES INSTALLATIONS DE CHAUFFAGE, EAU CHAUDE SANITAIRE, VENTILATION ET CLIMATISATION + Travaux P3"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Sem Seine Ouest Habitat Et Patrimoine",
+"ville": "Issy-Les-Moulineaux",
+"adresse": "92130 Issy-Les-Moulineaux",
+"tel": "+33 1 46 44 41 90",
+"email": "Infos@sohp.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-52213",
+"note": "Publié 29/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Contrat d'exploitation des installations de chauffage, climatisation et ventilation ainsi que des travaux annexes sur les agences de SOHP"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Inria",
+"ville": "Villeneuve D'Ascq",
+"adresse": "59650 Villeneuve D'Ascq",
+"tel": "+33 3 59 57 78 00",
+"email": "travauxlille@inria.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-51404",
+"note": "Publié 26/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux d’aménagement intérieur, d’électricité, de chauffage, ventilation, climatisation et plomberie de l’espace BRICOLABO situé dans le bâtiment B d’Inria en "
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Sorbonne Université",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 27 33 29",
+"email": "thomas.rombaut@sorbonne-universite.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-50789",
+"note": "Publié 24/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — EXPLOITATION ET MAINTENANCE DES INSTALLATIONS DE CHAUFFAGE-VENTILATION-CLIMATISATION, DE TRAITEMENT D’AIR ET D’EAU DE SORBONNE UNIVERSITE"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville de Bouffémont",
+"ville": "Bouffémont",
+"adresse": "",
+"tel": "+33 1 39 35 43 60",
+"email": "marches.publics@ville-bouffemont.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-49339",
+"note": "Publié 21/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché d'exploitation et maintenance des équipements de Chauffage -Ventilation - Climatisation (CVC) de la ville de Bouffémont"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie des Pavillons-sous-Bois",
+"ville": "Pavillons-Sous-Bois",
+"adresse": "",
+"tel": "+33 1 48 02 75 75",
+"email": "service.juridique@lespavillonssousbois.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-49846",
+"note": "Publié 21/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance préventive et curative des installations de climatisation dans les bâtiments communaux"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Cour de cassation",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 32 67 50",
+"email": "mp.courdecassation@justice.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-49471",
+"note": "Publié 19/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché public relatif à l’exploitation et à la maintenance des installations de climatisation de la Cour de cassation"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Crédit Municipal de Paris",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 61 63 02",
+"email": "",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-48587",
+"note": "Publié 17/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Accord-cadre relatif à la réalisation de travaux de climatisation et ventilation et de maintenance d'installation de climatisation et ventilation pour le Crédit"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Thiais",
+"ville": "Thiais",
+"adresse": "94320 Thiais",
+"tel": "+33 1 48 92 42 22",
+"email": "commande.publique@ville-thiais.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-46462",
+"note": "Publié 07/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché d'exploitation des installations de chauffage, de ventilation et de climatisation des bâtiments de la Ville de Thiais."
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Théâtre National de l'Opéra Comique",
+"ville": "Paris",
+"adresse": "75002 Paris",
+"tel": "",
+"email": "marches.publics@opera-comique.com",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-46563",
+"note": "Publié 07/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — NOUVELLE CONSULTATION LOT N°5 : TRAVAUX DE MODERNISATION DE LA CAGE DE SCÈNE, RELANCE CONSULTATION SUITE INFRUCTUOSITE LOT N°5 Corps d'état techniques - CVC / P"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Centre des Monuments Nationaux",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 61 21 67",
+"email": "marches-publics@monuments-nationaux.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-45111",
+"note": "Publié 06/05/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation, maintenance préventive et corrective des installations de chauffage, ventilation, et climatisation de l’Arc de Triomphe"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville de Vigneux sur Seine",
+"ville": "Vigneux Sur Seine",
+"adresse": "",
+"tel": "+33 1 69 83 56 00",
+"email": "mp@vigneux91.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-40562",
+"note": "Publié 23/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — PRESTATIONS DE MAINTENANCE DES CLIMATISATIONS, CTA ET VMC POUR LA VILLE DE VIGNEUX-SUR-SEINE"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Centre nationale du cinéma",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 34 37 74",
+"email": "marchespublics@cnc.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-39571",
+"note": "Publié 19/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Vidange et remplacement de l’eau glycolée des installations de climatisation et de production froid sur le site du CNC à Bois d’Arcy et prestations associées."
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Bibliothèque Nationale de France",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 53 79 42 37",
+"email": "nathan.hebert@bnf.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-35904",
+"note": "Publié 10/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché de maintenance et de conduite des installations de Génie Climatique, désenfumage, plomberie, sanitaire, air comprimé du site Richelieu et ses annexes de "
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Collège de France",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "marches@college-de-france.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-36736",
+"note": "Publié 10/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de remplacements de groupes froids au Collège de France - rectification"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Ballancourt sur Essonne",
+"ville": "Ballancourt Sur Essonne",
+"adresse": "",
+"tel": "+33 1 64 93 73 81",
+"email": "servicetechnique@mairie-ballancourt.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-34516",
+"note": "Publié 05/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché d'exploitation de chauffage, de ventilation, de production d'eau chaude sanitaire, de climatisation, d'analyse légionelle de la Ville de Ballancourt sur "
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Ratp Cap Ateliers Championnet",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 6 60 25 84 25",
+"email": "mesmin.joseph@ratpcap.com",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-33406",
+"note": "Publié 02/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Prestations de maintenance des groupes de climatisation de matériels roulants ferroviaires"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Cavamac",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "logistique@cavamac.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-34066",
+"note": "Publié 02/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché de maîtrise d'œuvre pour les travaux de remplacement des systèmes de chauffage, ventilation et climatisation (CVC) des parties privatives et communes d'u"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Cnmss",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "laurence.verdu@cnmss.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-32854",
+"note": "Publié 01/04/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — 75– Paris – Maintenance des installations de génie climatiques et de plomberie sanitaire de l’antenne de la CNMSS"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Communauté d&#039;Agglomération Paris-Vallée de la Marne",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 60 37 24 24",
+"email": "contact@agglo-pvm.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-32042",
+"note": "Publié 29/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — 25077 - Maintenance et exploitation des équipements de chauffage, ventilation, climatisation (CVC) de la CAPVM"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Cgssm",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 5 96 66 51 01",
+"email": "marchespublics@cgss-martinique.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-30098",
+"note": "Publié 25/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance climatisation et ventilation"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Commune de Lésigny",
+"ville": "Lésigny",
+"adresse": "77150 Lésigny",
+"tel": "+33 1 60 34 51 76",
+"email": "lucile.schiano@lesigny.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-30110",
+"note": "Publié 24/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux d'installation et de remplacement de menuiseries et de systèmes de climatisation dans les bâtiments communaux"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville de Pontoise",
+"ville": "Pontoise",
+"adresse": "95300 Pontoise",
+"tel": "+33 1 34 43 34 74",
+"email": "ddaoud@ville-pontoise.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-28682",
+"note": "Publié 19/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Installation de systèmes de climatisation et travaux associés dans les groupes scolaires"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Coallia",
+"ville": "Paris",
+"adresse": "75012 Paris",
+"tel": "+33 1 53 46 31 93",
+"email": "hedi.ajili@coallia.org",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-27638",
+"note": "Publié 17/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Assistance à la maîtrise d'ouvrage pour le contrôle des marchés d'exploitation des installations de chauffage, de ventilation et de climatisation"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Disp Paris",
+"ville": "Fresnes",
+"adresse": "94260 Fresnes",
+"tel": "",
+"email": "oussama.frigui@justice.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-23776",
+"note": "Publié 09/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Remplacement du groupe froid SPIP 78"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Meteo France",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 77 94 77 94",
+"email": "mp.dap-trl@meteo.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-23581",
+"note": "Publié 08/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — MCO des équipements de climatisation, de déshumidification et de chauffage installés dans les infrastructures de la Direction des Systèmes d'Observation (DSO)"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "Agence Nationale De Securite Du Medicament Et Des Produits De Sante (Ansm)",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 55 87 30 00",
+"email": "marchespublics@ansm.sante.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-22528",
+"note": "Publié 06/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — TRAVAUX DE RENOVATION ENERGETIQUE L'ANSM A SAINT-DENIS (93) – ELECTRICITE ET CVC"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Ecole Nationale Supérieure d'Arts et Métiers",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 3 26 69 26 83",
+"email": "marches@ensam.eu",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-21719",
+"note": "Publié 04/03/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Entretiens des installations de Chauffage, Ventilation et Climatisation"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Meteo-France",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 77 94 77 94",
+"email": "mp.dap-trl@meteo.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-14664",
+"note": "Publié 12/02/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintien en conditions opérationnelles des équipements de climatisation, déshumidification et de chauffage installés dans les infrastructures de la Direction de"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "GHU AP-HP Paris Saclay",
+"ville": "Le Kremlin Bicêtre",
+"adresse": "94270 Le Kremlin Bicêtre",
+"tel": "",
+"email": "leticia.laouari@aphp.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-14029",
+"note": "Publié 09/02/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Travaux de rénovation en chaufferie et installations ponctuelles d’équipements de chauffage, ventilation et climatisation (CVC)"
+},
+{
+"categorie": "Éducation / recherche",
+"nom": "Cnrs Idf Villejuif",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 49 58 33 56",
+"email": "poleachatsifsem@cnrs.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-11454",
+"note": "Publié 04/02/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance des installations CVC, ECS et traitement d’air des locaux à environnement et empoussièrement contrôlé pour les Délégations CNRS franciliennes (DR01,"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Musée de l'Armée",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 44 42 37 63",
+"email": "marches@musee-armee.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-8394",
+"note": "Publié 25/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Prestations de maintenance et travaux d’amélioration des installations de chauffage, de traitement d’air et de climatisation du musée de l’Armée"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Grand Paris Seine Ouest",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 46 29 44 09",
+"email": "aurelie.vincent@seineouest.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-7005",
+"note": "Publié 22/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Exploitation et gros entretien des installations de chauffage, ECS, ventilation, traitement d'air, traitement d'eau et climatisation"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Mairie de Mantes La Jolie",
+"ville": "Mantes La Jolie",
+"adresse": "",
+"tel": "+33 1 34 98 81 00",
+"email": "marchespublics@manteslajolie.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-5944",
+"note": "Publié 20/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Accord-cadre relatif à la maintenance préventive et corrective des équipements Chauffage - Ventilation - Climatisation des bâtiments communaux"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Ministère de l'action et des comptes publics - Direction des Achats de l'Etat",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "domaine-immo.dae@finances.gouv.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-4928",
+"note": "Publié 16/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance avec agents postés des installations de chauffage, ventilation et climatisation (CVC), de désenfumage et de plomberie en région Ile-de-France 2025/2"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville de Bagneux",
+"ville": "Bagneux",
+"adresse": "",
+"tel": "+33 1 42 31 60 00",
+"email": "marches@mairie-bagneux.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-4269",
+"note": "Publié 15/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marché et accord-cadre d'exploitation et de maintenance des installations de chauffage, eau chaude sanitaire, ventilation, climatisation et traitement de l'eau "
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Assemblee Nationale",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 40 63 83 38",
+"email": "yoh-ramatou.kone@assemblee-nationale.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-3785",
+"note": "Publié 13/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — La présente opération a pour objet le remplacement d’automates de régulation des équipements de génie climatique du bâtiment de l’Assemblée nationale situé au 3"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Caisse De Securite Sociale De Mayotte",
+"ville": "Mamoudzou",
+"adresse": "97600 Mamoudzou",
+"tel": "+33 2 69 61 87 30",
+"email": "achatsmarches@css-mayotte.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:26-2382",
+"note": "Publié 09/01/2026",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Le présent marché a pour objet la conduite, la surveillance ainsi que la réalisation des opérations de maintenance préventive et corrective des installations de"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville du Plessis-Trévise",
+"ville": "Plessis-Trévise",
+"adresse": "",
+"tel": "+33 1 83 90 45 45",
+"email": "marches.publics@leplessistrevise.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-138116",
+"note": "Publié 17/12/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Contrat d'exploitation des installations de chauffage, d'eau chaude sanitaire, de ventilation ainsi que climatisation et travaux annexes"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Ville de Châtenay-Malabry",
+"ville": "Châtenay-Malabry",
+"adresse": "",
+"tel": "+33 1 46 83 46 83",
+"email": "commande-publique@chatenay-malabry.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-133701",
+"note": "Publié 05/12/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Entretien d'équipements de climatisation, de pompe à chaleur et de chaudières individuelles au gaz"
+},
+{
+"categorie": "Hôpital / santé",
+"nom": "AP-HP Nord – Université Paris Cité",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 6 19 11 96 75",
+"email": "marches.ouest.aphp-nord@aphp.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-132025",
+"note": "Publié 30/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance et exploitation des installations de chauffage, de ventilation, de climatisation, de production et de distribution d'ECS (...) de l'Hôpital Beaujon"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Eppd-Cnhi",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 53 59 64 25",
+"email": "marchespublics@palais-portedoree.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-131799",
+"note": "Publié 30/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Maintenance préventive, corrective et curative des installations et équipements de plomberie, chauffage/ventilation, rafraîchissement, désenfumage, couverture e"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Ets pub du muse d orsay et mus orangerie",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 53 85 16 32",
+"email": "juridique@musee-orsay.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-130861",
+"note": "Publié 28/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Marche de maintenance préventive et corrective des installations de chauffage, ventilation, conditionnement d'air, plomberie-protection incendie, relevage des e"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Versailles Habitat",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 30 84 09 00",
+"email": "marches.publics@versailles-habitat.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-128642",
+"note": "Publié 21/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — ENTRETIEN AVEC GARANTIE TOTALE DES INSTALLATIONS DE VENTILATIONS MECANIQUES CONTROLEES (HORS VMC GAZ), DES VENTILATIONS NATURELLES (ASSISTEES OU NON) ET CLIMATI"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "Ensam",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 3 26 69 26 83",
+"email": "marches@ensam.eu",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-127781",
+"note": "Publié 20/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Entretiens des installations de Chauffage, Ventilation et Climatisation - Campus de Paris"
+},
+{
+"categorie": "Mairie / collectivité",
+"nom": "Communauté d'agglomération Paris-Saclay",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "+33 1 69 35 60 60",
+"email": "commande.publique@paris-saclay.com",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-126818",
+"note": "Publié 16/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — Groupement de commandes pour la maintenance, l'exploitation des installations de chauffage, la ventilation, rafraîchissement et la production ECS pour les besoi"
+},
+{
+"categorie": "Établissement public / État",
+"nom": "France Travail",
+"ville": "Île-de-France",
+"adresse": "",
+"tel": "",
+"email": "sophie.pinard@pole-emploi.fr",
+"site": "https://www.boamp.fr/pages/avis/?q=idweb:25-124222",
+"note": "Publié 07/11/2025",
+"statut": "a-contacter",
+"notes": "Marché clim récent — MARCHÉ RELATIF À DES TRAVAUX D’AMÉNAGEMENT- GROS OEUVRE, D’ELECTRICITE, ET DE CVC/PLOMBERIE DU FUTUR SITE FRANCE TRAVAIL DE RUEIL-MALMAISON"
+}
 ];
 const CAT_COLORS = {
-  "Syndic de copropriété":"#3a5ef0", "Agence immobilière":"#ff8a4c",
-  "Installateur climatisation":"#17b26a", "Installateur chauffage":"#b05ee0", "Site web":"#e0568a", "Autre":"#aab1c2"
+  "Mairie / collectivité":"#3a5ef0", "Établissement public / État":"#ff8a4c", "Éducation / recherche":"#17b26a",
+  "Hôpital / santé":"#e0568a", "Syndic de copropriété":"#b05ee0", "Installateur climatisation":"#0ea5b7",
+  "Site web":"#c2671f", "Autre":"#aab1c2"
 };
 const STATUT_LABELS = {"a-contacter":"À contacter","contacte":"Contacté","relance":"Relance prévue","converti":"Converti","perdu":"Perdu"};
 const STATUT_CLASS  = {"a-contacter":"s-a-contacter","contacte":"s-contacte","relance":"s-relance","converti":"s-converti","perdu":"s-perdu"};
@@ -314,11 +1638,13 @@ function toast(msg){
 
 async function loadAll(){
   let list = await sget('prospects', null);
-  if(!Array.isArray(list)){
-    // première utilisation : on sème les 22 prospects de départ (ids fixes => pas de doublon si 2 personnes ouvrent en même temps)
+  const meta = await sget('meta', null);
+  if(!Array.isArray(list) || !meta || meta.seedVersion !== SEED_VERSION){
+    // nouvelle liste de départ (ids fixes => pas de doublon si 2 personnes ouvrent en même temps)
     const now = Date.now();
-    list = SEED.map((p,i)=>({...p, id:'seed-'+i, addedAt: now - i*3600000}));
+    list = SEED.map((p,i)=>({...p, id:'b'+SEED_VERSION+'-'+i, addedAt: now - i*1000}));
     await sset('prospects', list);
+    await sset('meta', {seedVersion: SEED_VERSION});
   }
   state.prospects = list;
 }
@@ -350,7 +1676,7 @@ async function convertToClient(id){
     }else{
       clientId = uid();
       clients.push({
-        id: clientId, nom: p.nom, prenom:'', email:'', tel: p.tel||'',
+        id: clientId, nom: p.nom, prenom:'', email: p.email||'', tel: p.tel||'',
         adresse: p.adresse||'', comp:'', cp: cpMatch?cpMatch[0]:'', ville, categorie:'PROFESSIONNEL'
       });
       await withTimeout(ref.set({value: clients}), 15000);
@@ -474,7 +1800,7 @@ function renderShell(){
             <button class="btn primary" id="btnAdd">+ Ajouter</button>
           </div></div>
         <div style="overflow-x:auto;"><table>
-          <thead><tr><th style="width:27%">Prospect</th><th style="width:13%">Catégorie</th><th style="width:15%">Contact</th><th style="width:9%">Avis Google</th><th style="width:14%">Statut</th><th style="width:13%">Notes</th><th style="width:9%"></th><th style="width:24px"></th></tr></thead>
+          <thead><tr><th style="width:27%">Prospect</th><th style="width:13%">Catégorie</th><th style="width:15%">Contact</th><th style="width:9%">Échéance</th><th style="width:14%">Statut</th><th style="width:13%">Notes</th><th style="width:9%"></th><th style="width:24px"></th></tr></thead>
           <tbody>${list.map(rowHtml).join('')}</tbody></table>
           ${list.length ? '' : '<div class="empty">Aucun prospect ne correspond à ces filtres.</div>'}</div>
       </div>
@@ -487,7 +1813,7 @@ function rowHtml(p){
   return `<tr>
     <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar" style="width:32px;height:32px;border-radius:10px;font-size:11.5px;background:${cc}">${esc(initials(p.nom))}</div><div><div class="pname">${esc(p.nom)}</div><div class="paddr">${esc(p.adresse||'')}</div></div></div></td>
     <td><span class="catpill" style="background:${cc}22;color:${cc}">${esc(p.categorie)}</span></td>
-    <td>${p.tel?`<div><a class="tel" href="tel:${esc(p.tel)}">${esc(p.tel)}</a></div>`:'<div class="note">—</div>'}${/^https?:\/\//i.test(p.site||'')?`<div><a class="site" href="${esc(p.site)}" target="_blank" rel="noopener">Site ↗</a></div>`:''}</td>
+    <td>${p.tel?`<div><a class="tel" href="tel:${esc(p.tel)}">${esc(p.tel)}</a></div>`:(p.email?'':'<div class="note">—</div>')}${p.email?`<div><a class="site" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>`:''}${/^https?:\/\//i.test(p.site||'')?`<div><a class="site" href="${esc(p.site)}" target="_blank" rel="noopener">Avis ↗</a></div>`:''}</td>
     <td><span class="note">${esc(p.note||'—')}</span></td>
     <td><select class="statut-pill ${STATUT_CLASS[p.statut]}" data-statut="${esc(p.id)}">${Object.entries(STATUT_LABELS).map(([k,l])=>`<option value="${k}" ${p.statut===k?'selected':''}>${l}</option>`).join('')}</select></td>
     <td><input class="notes-input" data-notes="${esc(p.id)}" value="${esc(p.notes||'')}" placeholder="—"></td>
@@ -563,9 +1889,9 @@ function bindShell(){
 }
 
 function exportCsv(){
-  const head = ['Nom','Catégorie','Ville','Adresse','Téléphone','Site web','Note Google','Statut','Notes'];
+  const head = ['Nom','Catégorie','Ville','Adresse','Téléphone','Email','Lien','Échéance','Statut','Notes'];
   const lines = [head.join(';')].concat(state.prospects.map(p=>
-    [p.nom,p.categorie,p.ville,p.adresse,p.tel,p.site,p.note,STATUT_LABELS[p.statut]||p.statut,p.notes]
+    [p.nom,p.categorie,p.ville,p.adresse,p.tel,p.email,p.site,p.note,STATUT_LABELS[p.statut]||p.statut,p.notes]
       .map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(';')));
   const blob = new Blob(["﻿"+lines.join('\n')], {type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'prospects_baws.csv';
