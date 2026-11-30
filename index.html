@@ -1094,17 +1094,25 @@ const DEFAULT_COMPANIES = [
 ];
 
 async function loadAll(){
-  state.team = await sgetMerged('team', []);
-  state.clients = await sgetMerged('clients', []);
-  await loadDemandes();
-  state.articles = await sgetMerged('articles', []);
-  state.documents = await sgetMerged('documents', []);
-  state.commandes = await sgetMerged('commandes', []);
-  state.travaux = await sgetMerged('travaux', []);
-  state.counters = await sget('counters', {devis:0, facture:0, commande:0, travaux:0});
+  // toutes les lectures partent en m\u00eame temps (beaucoup plus rapide qu'une par une)
+  const pr = {
+    team: sgetMerged('team', []), clients: sgetMerged('clients', []), articles: sgetMerged('articles', []),
+    documents: sgetMerged('documents', []), commandes: sgetMerged('commandes', []), travaux: sgetMerged('travaux', []),
+    counters: sget('counters', {devis:0, facture:0, commande:0, travaux:0}),
+    companies: sgetMerged('companies', null), accounts: sgetMerged('accounts', null),
+    journals: sgetMerged('journals', null), entries: sgetMerged('entries', []),
+    demandes: loadDemandes(),
+  };
+  state.team = await pr.team;
+  state.clients = await pr.clients;
+  state.articles = await pr.articles;
+  state.documents = await pr.documents;
+  state.commandes = await pr.commandes;
+  state.travaux = await pr.travaux;
+  state.counters = await pr.counters;
   if(state.counters.commande === undefined) state.counters.commande = 0;
   if(state.counters.travaux === undefined) state.counters.travaux = 0;
-  const co = await sgetMerged('companies', null);
+  const co = await pr.companies;
   if(co && co.length){
     state.companies = co.map(c=>{
       const def = DEFAULT_COMPANIES.find(d=>d.id===c.id);
@@ -1124,21 +1132,22 @@ async function loadAll(){
   if(companiesColorFixed){
     await sset('companies', state.companies);
   }
-  const acc = await sgetMerged('accounts', null);
+  const acc = await pr.accounts;
   if(acc && acc.length){
     state.accounts = acc;
   } else {
     state.accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
     await sset('accounts', state.accounts);
   }
-  const jr = await sgetMerged('journals', null);
+  const jr = await pr.journals;
   if(jr && jr.length){
     state.journals = jr;
   } else {
     state.journals = JSON.parse(JSON.stringify(DEFAULT_JOURNALS));
     await sset('journals', state.journals);
   }
-  state.entries = await sgetMerged('entries', []);
+  state.entries = await pr.entries;
+  await pr.demandes;
 
   let journalRepaired = 0;
   const journalCodeRanges = [
