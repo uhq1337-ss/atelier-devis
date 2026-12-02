@@ -4179,7 +4179,62 @@ function commandeTotalAchat(cmd){
     return s + parseNum(l.qty)*(art? (art.achat||0) : 0);
   }, 0);
 }
-const COMMANDE_STATUTS = ['En attente','Envoy\u00e9e','Re\u00e7ue'];
+const COMMANDE_STATUTS = ['En attente','Envoy\u00e9e','Re\u00e7ue','Factur\u00e9e'];
+// Fen\u00eatre \u00ab Factur\u00e9e \u00bb : date + n\u00b0 de facture Toshiba + montant, puis \u00e9criture d'achat dans le journal AC
+function ouvrirFacturationCommande(cmd, onAnnule){
+  const ht0 = Math.round(commandeTotalAchat(cmd)*100)/100;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div style="background:#fff;border-radius:12px;padding:20px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <h3 style="margin:0 0 4px;font-size:17px">Commande ${cmd.numero} factur\u00e9e</h3>
+    <p style="margin:0 0 14px;color:#667085;font-size:13px">\u00c7a cr\u00e9e l'\u00e9criture d'achat dans le journal AC.</p>
+    <div class="field"><label>Date de la facture</label><input type="date" id="fc-date" value="${new Date().toISOString().slice(0,10)}"></div>
+    <div class="field"><label>N\u00b0 de facture Toshiba</label><input id="fc-num" placeholder="ex. 9012345678"></div>
+    <div class="field"><label>Montant HT</label><input id="fc-ht" inputmode="decimal" value="${String(ht0).replace('.',',')}"></div>
+    <div class="field"><label>TVA %</label><input id="fc-tva" inputmode="decimal" value="20"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn secondary" id="fc-annuler">Annuler</button>
+      <button class="btn" id="fc-ok">Cr\u00e9er l'\u00e9criture</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const fermer = ()=>ov.remove();
+  ov.querySelector('#fc-annuler').onclick = ()=>{ fermer(); onAnnule(); };
+  ov.querySelector('#fc-num').focus();
+  ov.querySelector('#fc-ok').onclick = async ()=>{
+    const date = ov.querySelector('#fc-date').value;
+    const num = ov.querySelector('#fc-num').value.trim();
+    const ht = Math.round(parseNum(ov.querySelector('#fc-ht').value)*100)/100;
+    const taux = parseNum(ov.querySelector('#fc-tva').value);
+    if(!date){ showToast('Mets la date de la facture'); return; }
+    if(!num){ showToast('Mets le num\u00e9ro de facture'); return; }
+    if(!(ht>0)){ showToast('Mets le montant HT'); return; }
+    const journal = state.journals.find(j=>j.code==='AC');
+    if(!journal){ showToast('Journal AC introuvable'); return; }
+    const compte = code=>{ const a = state.accounts.find(a=>a.code===code); return a ? a.id : ''; };
+    const c607 = compte('607100'), c445 = compte('445660'), c401 = compte('401000');
+    if(!c607 || !c445 || !c401){ showToast('Il manque un compte (607100, 445660 ou 401000) dans le plan comptable'); return; }
+    const tva = Math.round(ht*taux)/100;
+    const ttc = Math.round((ht+tva)*100)/100;
+    const libelle = 'Achat climatisation Toshiba ' + num;
+    const f = n=>n.toFixed(2);
+    const lignes = [
+      {compte:c607, libelle, debit:f(ht), credit:''},
+      ...(tva ? [{compte:c445, libelle, debit:f(tva), credit:''}] : []),
+      {compte:c401, libelle, debit:'', credit:f(ttc)},
+    ];
+    const pieceNum = journal.nextPiece;
+    const entry = { id: uid(), journalId: journal.id, date, factureNum: num, pieceNum, lignes, auteur: state.currentUser, commandeId: cmd.id };
+    journal.nextPiece += 1;
+    await pushAndSave('entries', entry);
+    await sset('journals', state.journals);
+    cmd.statut = 'Factur\u00e9e';
+    cmd.factureNum = num; cmd.factureDate = date; cmd.entryId = entry.id;
+    await sset('commandes', state.commandes);
+    fermer();
+    showToast('Factur\u00e9e \u2014 \u00e9criture AC n\u00b0 ' + pieceNum + ' cr\u00e9\u00e9e');
+    render();
+  };
+}
 function renderCommandes(){
   const list = [...state.commandes].filter(c=>!c.deleted).reverse();
   return `
@@ -4197,9 +4252,10 @@ function renderCommandes(){
         <td class="num">${cmd.lignes.length}</td>
         <td class="num">${eur(totAchat)}</td>
         <td>
-          <select class="statut-sel st-${({'En attente':'brouillon','Envoy\u00e9e':'envoye','Re\u00e7ue':'accepte'})[cmd.statut]||'brouillon'}" data-cmd-statut="${cmd.id}">
+          <select class="statut-sel st-${({'En attente':'brouillon','Envoy\u00e9e':'envoye','Re\u00e7ue':'accepte','Factur\u00e9e':'accepte'})[cmd.statut]||'brouillon'}" data-cmd-statut="${cmd.id}">
             ${COMMANDE_STATUTS.map(s=>`<option value="${s}" ${cmd.statut===s?'selected':''}>${s}</option>`).join('')}
           </select>
+          ${cmd.factureNum ? `<div style="font-size:11.5px;color:var(--muted);margin-top:3px">Fact. ${escD(cmd.factureNum)} du ${cmd.factureDate ? cmd.factureDate.split('-').reverse().join('/') : ''}</div>` : ''}
         </td>
         <td style="white-space:nowrap">
           <button class="btn secondary small" data-view-cmd="${cmd.id}">Voir la lettre</button>
@@ -4217,6 +4273,11 @@ function bindCommandes(){
     sel.onchange = async (e)=>{
       const cmd = state.commandes.find(c=>c.id===sel.dataset.cmdStatut);
       if(!cmd) return;
+      if(e.target.value==='Facturée' && !(cmd.entryId && state.entries.some(en=>en.id===cmd.entryId))){
+        const avant = cmd.statut || 'En attente';
+        ouvrirFacturationCommande(cmd, ()=>{ sel.value = avant; });
+        return;
+      }
       cmd.statut = e.target.value;
       await sset('commandes', state.commandes);
       showToast('Statut mis \u00e0 jour');
