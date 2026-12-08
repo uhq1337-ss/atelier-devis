@@ -5925,6 +5925,123 @@ function renderDocView(id, override){
     </div>
   </div>` : ''}`;
 }
+
+// ================= Envoi automatique par Gmail (devis / factures) =================
+// Signature ajoutée sous chaque email (à modifier ici si besoin)
+const SIGNATURE_EMAIL = { nom:'Jessy Carderot', poste:'Président', tel:'06 22 99 02 24', adresse:['231 Rue Saint Honoré','75001 PARIS'] };
+const GMAIL_COMPTE = 'bawstoconsult@gmail.com';
+let gmailJeton = null; // { token, exp }
+try{ const j = JSON.parse(sessionStorage.getItem('baws-gmail-jeton')||'null'); if(j && j.exp > Date.now()) gmailJeton = j; }catch(e){}
+async function jetonGmail(forcer){
+  if(!forcer && gmailJeton && gmailJeton.exp > Date.now()+60000) return gmailJeton.token;
+  if(typeof firebase === 'undefined' || !firebase.auth) throw new Error('Firebase non chargé');
+  // appli Firebase séparée : la connexion Google ne remplace pas la connexion à l'atelier
+  const app = firebase.apps.find(a=>a.name==='gmail') || firebase.initializeApp(FIREBASE_CONFIG, 'gmail');
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/gmail.send');
+  provider.setCustomParameters({ login_hint: GMAIL_COMPTE, prompt: 'select_account' });
+  const res = await app.auth().signInWithPopup(provider);
+  const token = res.credential && res.credential.accessToken;
+  if(!token) throw new Error('Pas d’autorisation Gmail');
+  gmailJeton = { token, exp: Date.now() + 55*60*1000, compte: res.user && res.user.email };
+  try{ sessionStorage.setItem('baws-gmail-jeton', JSON.stringify(gmailJeton)); }catch(e){}
+  return token;
+}
+function b64Utf8(str){ const b = new TextEncoder().encode(str); let s=''; for(let i=0;i<b.length;i+=0x8000) s += String.fromCharCode.apply(null, b.subarray(i,i+0x8000)); return btoa(s); }
+function b64Lignes(b64){ return b64.replace(/.{1,76}/g, '$&\r\n'); }
+async function blobEnB64(blob){ const buf = new Uint8Array(await blob.arrayBuffer()); let s=''; for(let i=0;i<buf.length;i+=0x8000) s += String.fromCharCode.apply(null, buf.subarray(i,i+0x8000)); return btoa(s); }
+async function logoEnPng(src){
+  if(!src) return null;
+  try{
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    await new Promise((ok,ko)=>{ img.onload=ok; img.onerror=ko; img.src=src; });
+    const w = 220, h = Math.round(img.naturalHeight * w / img.naturalWidth);
+    const c = document.createElement('canvas'); c.width = w*2; c.height = h*2;
+    const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+    return { b64: c.toDataURL('image/png').split(',')[1], w, h };
+  }catch(e){ return null; }
+}
+async function envoyerGmail({to, subject, message, pdfBlob, filename, logo}){
+  const sig = SIGNATURE_EMAIL;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111">${escD(message).replace(/\n/g,'<br>')}
+<br><br>${logo ? `<img src="cid:logo-baws" width="${logo.w}" height="${logo.h}" alt="BAWS"><br><br>` : ''}
+${escD(sig.nom)}<br>${escD(sig.poste)}<br><br>Tel : ${escD(sig.tel)}<br>${sig.adresse.map(escD).join('<br>')}</div>`;
+  const texte = `${message}\n\n${sig.nom}\n${sig.poste}\n\nTel : ${sig.tel}\n${sig.adresse.join('\n')}`;
+  const B1 = 'mix_' + uid() + uid(), B2 = 'rel_' + uid() + uid(), B3 = 'alt_' + uid() + uid();
+  const L = [];
+  L.push(`To: ${to}`, `Subject: =?UTF-8?B?${b64Utf8(subject)}?=`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B1}"`, '');
+  L.push(`--${B1}`, `Content-Type: multipart/related; boundary="${B2}"`, '');
+  L.push(`--${B2}`, `Content-Type: multipart/alternative; boundary="${B3}"`, '');
+  L.push(`--${B3}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64Lignes(b64Utf8(texte)));
+  L.push(`--${B3}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64Lignes(b64Utf8(html)));
+  L.push(`--${B3}--`, '');
+  if(logo){ L.push(`--${B2}`, 'Content-Type: image/png; name="logo-baws.png"', 'Content-Transfer-Encoding: base64', 'Content-ID: <logo-baws>', 'Content-Disposition: inline; filename="logo-baws.png"', '', b64Lignes(logo.b64)); }
+  L.push(`--${B2}--`, '');
+  L.push(`--${B1}`, `Content-Type: application/pdf; name="${filename}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${filename}"`, '', b64Lignes(await blobEnB64(pdfBlob)));
+  L.push(`--${B1}--`, '');
+  const mime = L.join('\r\n');
+  const envoi = async (token)=> fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', {
+    method:'POST', headers:{ 'Authorization':'Bearer '+token, 'Content-Type':'message/rfc822' }, body: mime });
+  let r = await envoi(await jetonGmail());
+  if(r.status === 401){ r = await envoi(await jetonGmail(true)); }
+  if(!r.ok){ const t = await r.text().catch(()=> ''); throw new Error('Gmail ' + r.status + ' ' + t.slice(0,200)); }
+  return true;
+}
+function ouvrirEnvoiEmail(d, secours){
+  const c = state.clients.find(c=>c.id===d.clientId);
+  const co = state.companies.find(co=>co.id===d.companyId) || state.companies[0] || {};
+  const title = d.type==='facture' ? 'Facture' : 'Devis';
+  const message = d.type==='facture'
+    ? `Bonjour,\n\nVeuillez trouver ci-joint la facture n° ${d.numero} d'un montant de ${eur(calcTotals(d).ttc)} TTC.\n\nNous restons à votre disposition pour toute question.\n\nCordialement,`
+    : `Bonjour,\n\nSuite à votre demande, vous trouverez ci-joint notre devis n° ${d.numero} relatif à la fourniture d'unités de climatisation.\n\nNous restons à votre entière disposition pour toute précision ou pour adapter notre offre si nécessaire.\n\nDans l'attente de votre retour,\n\nCordialement,`;
+  const filename = `${title}_${d.numero}.pdf`.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div style="background:#fff;border-radius:12px;padding:20px;width:100%;max-width:560px;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <h3 style="margin:0 0 4px;font-size:17px">Envoyer ${title.toLowerCase()==='facture'?'la facture':'le devis'} ${escD(d.numero)} par email</h3>
+    <p style="margin:0 0 14px;color:#667085;font-size:13px">L'email part depuis ${GMAIL_COMPTE}, avec le PDF en pièce jointe et la signature BAWS.</p>
+    <div class="field"><label>À</label><input type="email" id="em-to" value="${escD(c && c.email ? c.email.trim() : '')}" placeholder="email du client"></div>
+    <div class="field"><label>Objet</label><input id="em-sujet" value="${escD(title + ' ' + d.numero + ' — ' + (co.name||'BAWS'))}"></div>
+    <div class="field"><label>Message</label><textarea id="em-msg" rows="9" style="width:100%;font:inherit">${escD(message)}</textarea></div>
+    <p style="margin:6px 0 0;font-size:13px">📎 ${escD(filename)}</p>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="em-ok"> Oui, je suis sûr d'envoyer cet email au client</label>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap">
+      <button class="btn secondary small" id="em-manuel" title="Ancienne méthode : télécharge le PDF et ouvre ton appli mail">Envoyer moi-même</button>
+      <span style="display:flex;gap:8px"><button class="btn secondary" id="em-annuler">Annuler</button><button class="btn" id="em-envoyer" disabled>Envoyer</button></span>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const $e = id=>ov.querySelector('#'+id);
+  const fermer = ()=>ov.remove();
+  $e('em-annuler').onclick = fermer;
+  $e('em-manuel').onclick = ()=>{ fermer(); secours(); };
+  $e('em-ok').onchange = ()=>{ $e('em-envoyer').disabled = !$e('em-ok').checked; };
+  $e('em-envoyer').onclick = async ()=>{
+    const to = $e('em-to').value.trim();
+    if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)){ showToast('Mets une adresse email valide'); return; }
+    const btn = $e('em-envoyer');
+    btn.disabled = true; btn.textContent = 'Connexion Gmail…';
+    try{
+      await jetonGmail(); // la fenêtre Google s'ouvre ici si besoin (avant le PDF, sinon le navigateur la bloque)
+      btn.textContent = 'Préparation du PDF…';
+      const pdf = await buildDocPdf();
+      if(!pdf) throw new Error('PDF impossible');
+      btn.textContent = 'Envoi…';
+      const logo = await logoEnPng(co.logo || DEFAULT_LOGO_BAWS);
+      await envoyerGmail({ to, subject: $e('em-sujet').value.trim() || (title+' '+d.numero), message: $e('em-msg').value, pdfBlob: pdf.output('blob'), filename, logo });
+      fermer();
+      await marquerEnvoye(d);
+      showToast(title + ' ' + d.numero + ' envoyé' + (d.type==='facture'?'e':'') + ' à ' + to);
+      render();
+    }catch(err){
+      console.error('Envoi Gmail impossible', err);
+      btn.disabled = false; btn.textContent = 'Envoyer';
+      const m = String(err && (err.code || err.message) || err);
+      if(/popup-closed|cancelled-popup/.test(m)) { showToast('Connexion Google annulée'); return; }
+      if(/popup-blocked/.test(m)) { showToast('Autorise les fenêtres pop-up pour ce site, puis réessaie'); return; }
+      alert("L'email n'est pas parti.\n\n" + m + "\n\nTu peux utiliser « Envoyer moi-même » en attendant.");
+    }
+  };
+}
 async function buildDocPdf(root, captureScale){
   root = root || document;
   captureScale = captureScale || 1.5;
@@ -6143,8 +6260,8 @@ function bindDocView(){
     btn.textContent = original;
     if(ok) showToast('PDF t\u00e9l\u00e9charg\u00e9 !');
   };
-  document.getElementById('email-btn').onclick = async (e)=>{
-    const btn = e.currentTarget;
+  // ancien envoi (partage / mailto) : gardé en secours si Gmail n'est pas branché
+  const envoiManuel = async (btn)=>{
     const original = btn.textContent;
     const d = state.documents.find(x=>x.id===state.viewingDoc);
     const c = state.clients.find(c=>c.id===d.clientId);
@@ -6195,6 +6312,10 @@ function bindDocView(){
         window.open(gmailUrl, '_blank');
       }
     }, 1200);
+  };
+  document.getElementById('email-btn').onclick = (e)=>{
+    const d = state.documents.find(x=>x.id===state.viewingDoc);
+    ouvrirEnvoiEmail(d, ()=>envoiManuel(e.currentTarget));
   };
   const editBtn = document.getElementById('edit-devis-btn');
   if(editBtn) editBtn.onclick = ()=>{
