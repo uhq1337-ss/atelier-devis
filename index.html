@@ -1093,6 +1093,35 @@ const DEFAULT_COMPANIES = [
   },
 ];
 
+// N° de pièce : toujours le plus grand n° du journal + 1, lu dans la base juste avant d'enregistrer
+async function enregistrerEcriture(entry){
+  let fresh;
+  try{ fresh = await sget('entries', state.entries); }catch(e){ fresh = state.entries; }
+  if(!Array.isArray(fresh)) fresh = [];
+  const journal = state.journals.find(j=>j.id===entry.journalId);
+  const nums = fresh.filter(en=>en.journalId===entry.journalId).map(en=>en.pieceNum||0);
+  entry.pieceNum = nums.length ? Math.max(...nums) + 1 : (journal ? journal.nextPiece : 1);
+  fresh.push(entry);
+  state.entries = fresh;
+  await sset('entries', state.entries);
+  if(journal){ journal.nextPiece = entry.pieceNum + 1; await sset('journals', state.journals); }
+  return entry.pieceNum;
+}
+// Remet les n° de pièce 1 par 1 dans chaque journal (ordre : date, puis ancien n°, puis ordre de saisie)
+function renumeroterPieces(){
+  let change = 0;
+  state.journals.forEach(j=>{
+    const L = state.entries.map((en,i)=>({en,i})).filter(x=>x.en.journalId===j.id);
+    if(!L.length){ return; }
+    const def = DEFAULT_JOURNALS.find(d=>d.code===j.code);
+    const min = Math.min(...L.map(x=>x.en.pieceNum||Infinity));
+    const base = def ? def.nextPiece : (isFinite(min) ? min : 1);
+    L.sort((a,b)=> (a.en.date||'').localeCompare(b.en.date||'') || (a.en.pieceNum||0)-(b.en.pieceNum||0) || a.i-b.i);
+    L.forEach((x,k)=>{ if(x.en.pieceNum !== base+k){ x.en.pieceNum = base+k; change++; } });
+    j.nextPiece = base + L.length;
+  });
+  return change;
+}
 async function loadAll(){
   // toutes les lectures partent en m\u00eame temps (beaucoup plus rapide qu'une par une)
   const pr = {
@@ -1164,6 +1193,13 @@ async function loadAll(){
     await sset('entries', state.entries);
     state.dataRecovered = state.dataRecovered || [];
     state.dataRecovered.push({ key:'liens journal des \u00e9critures', count: journalRepaired });
+  }
+  if(!state.counters.piecesRenum1){
+    const n = renumeroterPieces();
+    state.counters.piecesRenum1 = 1;
+    if(n){ await sset('entries', state.entries); console.warn(n + ' n\u00b0 de pi\u00e8ce remis dans l\u2019ordre.'); }
+    await sset('journals', state.journals);
+    await sset('counters', state.counters);
   }
 }
 
@@ -4222,11 +4258,8 @@ function ouvrirFacturationCommande(cmd, onAnnule){
       ...(tva ? [{compte:c445, libelle, debit:f(tva), credit:''}] : []),
       {compte:c401, libelle, debit:'', credit:f(ttc)},
     ];
-    const pieceNum = journal.nextPiece;
-    const entry = { id: uid(), journalId: journal.id, date, factureNum: num, pieceNum, lignes, auteur: state.currentUser, commandeId: cmd.id };
-    journal.nextPiece += 1;
-    await pushAndSave('entries', entry);
-    await sset('journals', state.journals);
+    const entry = { id: uid(), journalId: journal.id, date, factureNum: num, lignes, auteur: state.currentUser, commandeId: cmd.id };
+    const pieceNum = await enregistrerEcriture(entry);
     cmd.statut = 'Factur\u00e9e';
     cmd.factureNum = num; cmd.factureDate = date; cmd.entryId = entry.id;
     await sset('commandes', state.commandes);
@@ -5032,14 +5065,11 @@ function bindSaisieEcriture(){
       render();
       return;
     }
-    const pieceNum = journal.nextPiece;
     const entry = {
-      id: uid(), journalId: journal.id, date: b.date, factureNum: b.factureNum, pieceNum,
+      id: uid(), journalId: journal.id, date: b.date, factureNum: b.factureNum,
       lignes: JSON.parse(JSON.stringify(b.lignes)), auteur: state.currentUser,
     };
-    journal.nextPiece += 1;
-    await pushAndSave('entries', entry);
-    await sset('journals', state.journals);
+    const pieceNum = await enregistrerEcriture(entry);
     showToast('\u00c9criture n\u00b0 ' + pieceNum + ' enregistr\u00e9e');
     clearEntryDraft();
     state.entryBuilder = { journal: b.journal, date: b.date, factureNum:'', lignes:[{compte:'', libelle:'', debit:'', credit:''}], editingId:null };
