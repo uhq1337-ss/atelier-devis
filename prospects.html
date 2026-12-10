@@ -206,6 +206,24 @@
   .embed .sidebar{ display:none; }
   .embed .main{ padding:18px 22px 40px; }
   .embed{ background:transparent; }
+  #print-sheet{ display:none; }
+  @media print{
+    @page{ size:A4 landscape; margin:12mm; }
+    body{ background:#fff; }
+    #app, .toast{ display:none !important; }
+    #print-sheet{ display:block; font-family:Arial,Helvetica,sans-serif; color:#000; }
+    #print-sheet h1{ font-size:16pt; margin:0 0 2pt; }
+    #print-sheet .ps-sub{ font-size:9pt; color:#555; margin:0 0 8pt; }
+    #print-sheet table{ width:100%; border-collapse:collapse; margin:0; border-spacing:0; }
+    #print-sheet th{ font-size:8.5pt; text-align:left; background:#eee; border:1px solid #999; padding:4pt 5pt; color:#000; }
+    #print-sheet td{ font-size:9pt; border:1px solid #999; padding:4pt 5pt; vertical-align:top; background:#fff; border-radius:0 !important; }
+    #print-sheet tr{ page-break-inside:avoid; background:#fff; }
+    #print-sheet thead{ display:table-header-group; }
+    #print-sheet .ps-nom{ font-weight:bold; }
+    #print-sheet .ps-petit{ font-size:7.5pt; color:#444; margin-top:2pt; }
+    #print-sheet .ps-tel{ font-weight:bold; white-space:nowrap; font-size:10pt; }
+    #print-sheet .ps-case{ display:inline-block; width:9pt; height:9pt; border:1px solid #000; }
+  }
 </style>
 </head>
 <body>
@@ -4945,6 +4963,7 @@ function renderShell(){
             <select id="filterVille"><option value="">Ville</option>${villes.map(v=>`<option ${f.ville===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
             <select id="filterStatut"><option value="">Statut</option>${Object.entries(STATUT_LABELS).map(([k,l])=>`<option value="${k}" ${f.statut===k?'selected':''}>${l}</option>`).join('')}</select>
             <span class="count">${list.length} / ${total}</span>
+            <button class="btn" id="btnPrint">Imprimer</button>
             <button class="btn" id="btnExport">Exporter en CSV</button>
             <button class="btn primary" id="btnAdd">+ Ajouter</button>
           </div></div>
@@ -5042,6 +5061,37 @@ function bindShell(){
   });
   document.querySelectorAll('[data-convert]').forEach(b=>b.onclick = ()=>convertToClient(b.dataset.convert));
   $('btnExport').onclick = exportCsv;
+  $('btnPrint').onclick = imprimerProspects;
+}
+
+// feuille d'appels propre : la liste affichée (avec les filtres en cours)
+function imprimerProspects(){
+  const list = filtered();
+  if(!list.length){ toast('Aucun prospect à imprimer'); return; }
+  const f = state.f, filtres = [];
+  if(f.type) filtres.push(f.type==='prive' ? 'Entreprises privées' : 'Marchés publics');
+  if(f.fav) filtres.push('Favoris');
+  if(f.cat) filtres.push(f.cat);
+  if(f.ville) filtres.push(f.ville);
+  if(f.statut) filtres.push(STATUT_LABELS[f.statut]);
+  if(f.search.trim()) filtres.push('« '+f.search.trim()+' »');
+  let el = document.getElementById('print-sheet');
+  if(!el){ el = document.createElement('div'); el.id = 'print-sheet'; document.body.appendChild(el); }
+  el.innerHTML = `<h1>BAWS — Prospects à appeler</h1>
+    <p class="ps-sub">Imprimé le ${new Date().toLocaleDateString('fr-FR')} · ${list.length} prospect${list.length>1?'s':''}${filtres.length?' · '+esc(filtres.join(' · ')):''}</p>
+    <table><thead><tr>
+      <th style="width:3%">N°</th><th style="width:30%">Prospect</th><th style="width:13%">Téléphone</th><th style="width:17%">Email</th>
+      <th style="width:9%">Statut</th><th style="width:4%">Appelé</th><th style="width:24%">Remarques</th>
+    </tr></thead><tbody>${list.map((p,i)=>`<tr>
+      <td>${i+1}</td>
+      <td><div class="ps-nom">${esc(p.nom)}</div><div class="ps-petit">${esc([p.categorie, p.adresse||p.ville].filter(Boolean).join(' · '))}${p.note&&p.note!=='—'?' · '+esc(p.note):''}</div>${p.besoin?`<div class="ps-petit">${esc(p.besoin)}</div>`:''}</td>
+      <td class="ps-tel">${esc(p.tel||'—')}</td>
+      <td style="word-break:break-all">${esc(p.email||'')}</td>
+      <td>${esc(STATUT_LABELS[p.statut]||'')}</td>
+      <td style="text-align:center"><span class="ps-case"></span></td>
+      <td>${esc(p.notes||'')}</td>
+    </tr>`).join('')}</tbody></table>`;
+  window.print();
 }
 
 function exportCsv(){
