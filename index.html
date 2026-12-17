@@ -2683,20 +2683,56 @@ function pdfNombre(t){
   const n = parseFloat(s);
   return isNaN(n) ? null : n;
 }
-// Lit un PDF et renvoie ses lignes de texte, chaque ligne = liste de cellules (dans l'ordre gauche -> droite)
-async function pdfLignesTexte(file){
+// OCR (lecture d'un PDF scanné) : chargé seulement si besoin
+let _tessPret = null;
+function chargerTesseract(){
+  if(window.Tesseract) return Promise.resolve(window.Tesseract);
+  if(_tessPret) return _tessPret;
+  _tessPret = new Promise((ok, ko)=>{
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload = ()=>ok(window.Tesseract);
+    sc.onerror = ()=>{ _tessPret = null; ko(new Error('tesseract')); };
+    document.head.appendChild(sc);
+  });
+  return _tessPret;
+}
+let _ocrWorker = null;
+async function ocrPage(page){
+  const T = await chargerTesseract();
+  if(!_ocrWorker) _ocrWorker = await T.createWorker('fra');
+  const echelle = 2.5;
+  const vp = page.getViewport({ scale: echelle });
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+  const { data } = await _ocrWorker.recognize(cv);
+  const hPage = vp.height / echelle;
+  return (data.words||[]).filter(w=>w.text && w.text.trim() && w.confidence > 20).map(w=>({
+    s: w.text, x: w.bbox.x0/echelle, w: (w.bbox.x1-w.bbox.x0)/echelle,
+    y: hPage - w.bbox.y1/echelle, h: Math.max(4, (w.bbox.y1-w.bbox.y0)/echelle)
+  }));
+}
+// Lit un PDF et renvoie ses lignes de texte : { y, h, page, cells, box } (cellules de gauche à droite + leur position)
+async function pdfLignesTexte(file, surProgres){
   const lib = await chargerPdfJs();
   const pdf = await lib.getDocument({data: await file.arrayBuffer()}).promise;
   const rows = [];
+  let ocr = false;
   for(let p=1; p<=pdf.numPages; p++){
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();
-    const items = tc.items.filter(it=>it.str && it.str.trim()).map(it=>({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || 10 }));
+    let items = tc.items.filter(it=>it.str && it.str.trim()).map(it=>({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || Math.abs(it.transform[0]) || 10 }));
+    if(items.length < 5){ // page sans texte = scannée : on lit l'image
+      ocr = true;
+      if(surProgres) surProgres('Lecture du PDF scanné, page ' + p + '/' + pdf.numPages + '…');
+      try{ items = await ocrPage(page); }catch(e){ console.error('OCR', e); }
+    }
     items.sort((a,b)=> b.y - a.y || a.x - b.x);
     const groupes = [];
     items.forEach(it=>{
-      const g = groupes.find(g=>Math.abs(g.y - it.y) <= Math.max(2, it.h*0.35));
-      if(g) g.items.push(it); else groupes.push({ y: it.y, items:[it] });
+      const g = groupes.find(g=>Math.abs(g.y - it.y) <= Math.max(2, it.h*0.45));
+      if(g) g.items.push(it); else groupes.push({ y: it.y, h: it.h, items:[it] });
     });
     groupes.sort((a,b)=>b.y - a.y).forEach(g=>{
       g.items.sort((a,b)=>a.x-b.x);
@@ -2704,54 +2740,138 @@ async function pdfLignesTexte(file){
       let prev = null;
       g.items.forEach(it=>{
         const gap = prev ? it.x - (prev.x + prev.w) : 99;
-        if(prev && gap < it.h*0.9) cells[cells.length-1] += (gap > it.h*0.15 ? ' ' : '') + it.s;
-        else cells.push(it.s);
+        if(prev && gap < it.h*0.9 && !PDF_UNITES[it.s.trim().toLowerCase()] && !PDF_UNITES[prev.s.trim().toLowerCase()]){
+          const c = cells[cells.length-1]; c.s += (gap > it.h*0.15 ? ' ' : '') + it.s; c.xe = it.x + it.w;
+        } else cells.push({ s: it.s, x: it.x, xe: it.x + it.w });
         prev = it;
       });
-      rows.push(cells.map(c=>c.replace(/\s+/g,' ').trim()).filter(Boolean));
+      const propres = [], box = [];
+      cells.forEach(c=>{
+        const t = c.s.replace(/\s+/g,' ').trim(); if(!t) return;
+        // "1,00 37,800" collés dans une même cellule -> deux nombres
+        const parts = t.split(' ');
+        if(parts.length>1 && parts.every(x=>/^-?\d+[.,]\d+$/.test(x) || /^\d+$/.test(x)) && parts.some(x=>/[.,]/.test(x)) && !/^\d{1,3}( \d{3})+([.,]\d+)?$/.test(t)){
+          const pas = (c.xe - c.x) / parts.length;
+          parts.forEach((x,k)=>{ propres.push(x); box.push({ x: c.x + k*pas, xe: c.x + (k+1)*pas }); });
+        } else { propres.push(t); box.push({ x: c.x, xe: c.xe }); }
+      });
+      rows.push({ y: g.y, h: g.h, page: p, cells: propres, box });
     });
   }
+  rows.ocr = ocr;
   return rows;
 }
-const PDF_MOTS_EXCLUS = /\b(total|sous-total|tva|t\.v\.a|acompte|net à payer|net a payer|montant ttc|montant ht|remise globale|escompte|solde|reste à payer|iban|bic|siret|capital|page \d)/i;
-const PDF_UNITES = { 'u':'Unité','un':'Unité','unité':'Unité','unite':'Unité','pce':'Unité','pc':'Unité','pièce':'Unité','piece':'Unité','ens':'Ens.','ens.':'Ens.','ensemble':'Ens.','forfait':'Forfait','ft':'Forfait','fft':'Forfait','f':'Forfait','h':'Heure','heure':'Heure','heures':'Heure','hr':'Heure' };
+const PDF_MOTS_EXCLUS = /\b(total|sous-total|tva|t\.v\.a|acompte|net à payer|net a payer|montant ttc|montant ht|remise globale|escompte|solde|reste à payer|iban|bic|siret|capital|report|à reporter|a reporter|contributions? environnementales?|[ée]co-?contribution|[ée]co-?participation|deee)(?![a-zà-ü])/i;
+const PDF_UNITES = { 'u':'Unité','un':'Unité','uv':'Unité','unité':'Unité','unite':'Unité','pce':'Unité','pc':'Unité','pièce':'Unité','piece':'Unité','ens':'Ens.','ens.':'Ens.','ensemble':'Ens.','forfait':'Forfait','ft':'Forfait','fft':'Forfait','f':'Forfait','h':'Heure','heure':'Heure','heures':'Heure','hr':'Heure','ml':'Unité','m':'Unité' };
+const pdfEstCode = c=>/^[A-Z0-9][A-Z0-9\-\/._]{2,29}$/i.test(c) && /\d/.test(c) && !/\s/.test(c);
 // Retrouve les lignes d'articles (désignation, quantité, prix unitaire) dans les lignes de texte
 function pdfTrouverArticles(rows){
   const out = [];
-  rows.forEach(cells=>{
-    const txt = cells.join(' ');
-    if(PDF_MOTS_EXCLUS.test(txt)) return;
+  const lu = rows.map(r=>{
     const nums = [], textes = [];
     let pct = null;
-    cells.forEach((c,i)=>{
+    r.cells.forEach((c,i)=>{
       if(/^-?\d+([.,]\d+)?\s*%$/.test(c)){ pct = pdfNombre(c.replace('%','')); return; }
-      const n = pdfNombre(c);
-      if(n!==null) nums.push({i, n}); else textes.push({i, c});
+      // une référence en chiffres au début de la ligne (ex. 7612000) n'est pas un prix
+      const codeChiffres = i===0 && /^\d{4,}$/.test(c) && r.cells.slice(1).some(x=>pdfNombre(x)===null && /[a-z]{2}/i.test(x));
+      const n = codeChiffres ? null : pdfNombre(c);
+      const b = (r.box && r.box[i]) || { x:0, xe:0 };
+      if(n!==null) nums.push({i, n, c, b}); else textes.push({i, c, b});
     });
-    if(nums.length < 2) return;
-    // cherche quantité x prix unitaire = total (avec ou sans remise en %)
+    return Object.assign({}, r, { nums, textes, pct, txt: r.cells.join(' '), pris:false });
+  });
+  // en-tête du tableau : où sont les colonnes Qté / P.U. / Montant
+  const H_QTE = /^(qt[ée]s?|qte|quantit[ée]s?|qty|nb|nbre|nombre)(?![a-z])/i;
+  const H_PU = /^(p\.?\s?u\.?|pu|prix unit|prix u\.?|px un|px\.? unit|prix net|prix ht|tarif)/i;
+  const H_TOT = /^(montant|mnt|mt(?![a-z])|total|prix total|p\.?\s?t\.?(?![a-z]))/i;
+  let hdr = null;
+  lu.forEach(r=>{
+    if(r.nums.length <= 1){
+      const h = {};
+      r.cells.forEach((c,i)=>{
+        const b = r.box && r.box[i]; if(!b) return;
+        const t = c.trim();
+        if(H_QTE.test(t) && !h.qty) h.qty = b;
+        else if(H_PU.test(t) && (!h.pu || /net/i.test(t))) h.pu = b;
+        else if(H_TOT.test(t) && !h.tot) h.tot = b;
+      });
+      if(Object.keys(h).length >= 2 && (h.qty || h.pu)){ hdr = h; r.estEntete = true; }
+    }
+    r.hdr = hdr;
+  });
+  // range chaque nombre dans la colonne de l'en-tête la plus proche
+  const colonneDe = (b, h)=>{
+    let best = null, score = -Infinity;
+    ['qty','pu','tot'].forEach(k=>{
+      const c = h[k]; if(!c) return;
+      const recouvre = Math.min(b.xe, c.xe) - Math.max(b.x, c.x);
+      const dist = Math.abs((b.x+b.xe)/2 - (c.x+c.xe)/2);
+      const sc = recouvre > 0 ? 1000 + recouvre : -dist;
+      if(sc > score){ score = sc; best = k; }
+    });
+    return score > -60 ? best : null;
+  };
+  const aDuTexte = t=>/[a-zà-ü]{2}/i.test(t.map(x=>x.c).join(' '));
+  lu.forEach((r, idx)=>{
+    if(r.estEntete || PDF_MOTS_EXCLUS.test(r.txt) || r.nums.length < (r.hdr ? 1 : 2)) return;
+    // quantité x prix unitaire = montant (avec ou sans remise en %)
     let trouve = null;
-    for(let k=nums.length-1; k>=2 && !trouve; k--){
-      const tot = nums[k].n; if(tot<=0) continue;
-      for(let j=k-1; j>=1 && !trouve; j--){
-        for(let q=j-1; q>=0 && !trouve; q--){
-          const qty = nums[q].n, pu = nums[j].n;
-          if(qty<=0 || qty>100000 || pu<=0) continue;
-          const tol = Math.max(0.05, tot*0.01);
-          if(Math.abs(qty*pu - tot) <= tol) trouve = { iq:nums[q].i, qty, pu };
-          else if(pct!==null && Math.abs(qty*pu*(1-pct/100) - tot) <= tol) trouve = { iq:nums[q].i, qty, pu: Math.round(tot/qty*100)/100 };
+    for(let k=r.nums.length-1; k>=1 && !trouve; k--){
+      const tot = r.nums[k].n; if(tot<=0) continue;
+      for(let j=k-1; j>=0 && !trouve; j--){
+        for(let q=j-1; q>=-1 && !trouve; q--){
+          const qty = q>=0 ? r.nums[q].n : null, pu = r.nums[j].n;
+          if(q<0 || qty<=0 || qty>100000 || pu<=0) continue;
+          const tol = Math.max(0.05, tot*0.006);
+          if(Math.abs(qty*pu - tot) <= tol) trouve = { iq:r.nums[q].i, qty, pu };
+          else if(r.pct!==null && Math.abs(qty*pu*(1-r.pct/100) - tot) <= tol) trouve = { iq:r.nums[q].i, qty, pu: Math.round(tot/qty*1000)/1000 };
         }
       }
     }
+    // sinon : on se sert des colonnes de l'en-tête
+    if(!trouve && r.hdr){
+      const v = {}; let premier = Infinity;
+      r.nums.forEach(n=>{ const k = colonneDe(n.b, r.hdr); if(k && v[k]===undefined && n.n>0){ v[k] = n.n; premier = Math.min(premier, n.i); } });
+      let { qty, pu, tot } = v;
+      if(!qty && pu && tot){ const q = tot/pu; qty = Math.abs(q - Math.round(q)) < 0.02 && Math.round(q)>0 ? Math.round(q) : (q > 1.5 ? Math.floor(q) : 1); }
+      if(qty && !pu && tot) pu = Math.round(tot/qty*1000)/1000;
+      if(!qty && pu) qty = 1;
+      if(!qty && !pu && tot && r.hdr.tot && !r.hdr.pu){ qty = 1; pu = tot; }
+      if(qty && pu && qty <= 100000 && premier < Infinity) trouve = { iq: premier, qty, pu };
+    }
     if(!trouve) return;
-    const avant = textes.filter(t=>t.i < trouve.iq);
+    let textes = r.textes;
+    let desc = textes.filter(t=>t.i < trouve.iq && !PDF_UNITES[t.c.toLowerCase()]);
+    // désignation pas tout à fait à la même hauteur que les chiffres : on prend la ligne voisine
+    if(!aDuTexte(desc)){
+      const voisins = [idx-1, idx+1].map(n=>lu[n]).filter(v=>v && !v.pris && v.page===r.page && Math.abs(v.y - r.y) <= r.h*1.6 && aDuTexte(v.textes) && !PDF_MOTS_EXCLUS.test(v.txt) && v.nums.length<2);
+      if(!voisins.length) return;
+      const v = voisins[0]; v.pris = true;
+      desc = desc.concat(v.textes.filter(t=>!PDF_UNITES[t.c.toLowerCase()]));
+    }
+    if(!aDuTexte(desc)) return;
+    r.pris = true;
     let unite = '';
-    textes.filter(t=>t.i > trouve.iq).concat(avant.slice(-1)).forEach(t=>{ const u = PDF_UNITES[t.c.toLowerCase()]; if(u && !unite) unite = u; });
-    let desc = avant.filter(t=>!PDF_UNITES[t.c.toLowerCase()]);
-    if(!desc.length || !/[a-zà-ü]{2}/i.test(desc.map(t=>t.c).join(' '))) return;
+    textes.forEach(t=>{ const u = PDF_UNITES[t.c.toLowerCase()]; if(u && !unite) unite = u; });
     let ref = '';
-    if(desc.length > 1 && /^[A-Z0-9][A-Z0-9\-\/._]{2,29}$/i.test(desc[0].c) && /\d/.test(desc[0].c) && !/\s/.test(desc[0].c)){ ref = desc[0].c; desc = desc.slice(1); }
-    out.push({ ref, nom: desc.map(t=>t.c).join(' — '), qty: trouve.qty, pu: trouve.pu, unite: unite || 'Unité' });
+    const ic = desc.findIndex(t=>pdfEstCode(t.c));
+    if(ic===0 && desc.length>1){ ref = desc[0].c; desc = desc.slice(1); }
+    // chercher une référence seule sur une ligne juste au-dessus/en-dessous
+    if(!ref){
+      const v = [idx-2, idx-1, idx+1, idx+2].map(n=>lu[n]).filter(v=>v && !v.refPris && v.page===r.page && Math.abs(v.y - r.y) <= r.h*1.6 && v.cells.length===1 && pdfEstCode(v.cells[0]) && (!v.nums.length || /^\d{4,}$/.test(v.cells[0])))
+        .sort((a,b)=>Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0];
+      if(v){ ref = v.cells[0]; v.refPris = true; v.pris = true; }
+    }
+    out.push({ ref, nom: desc.map(t=>t.c).join(' ').replace(/[|]+/g,' ').replace(/(^|\s)[—–-](?=\s|$)/g,' ').replace(/\s+/g,' ').trim().replace(/^["«\s]+|["»\s]+$/g,''), qty: trouve.qty, pu: trouve.pu, unite: unite || 'Unité', idx });
+  });
+  // suite de la désignation sur la ligne d'en dessous (texte seul, sans chiffres)
+  out.forEach((l,n)=>{
+    const r = lu[l.idx], nxt = lu[l.idx+1], fin = n+1<out.length ? out[n+1].idx : Infinity;
+    if(nxt && !nxt.pris && l.idx+1 < fin && nxt.page===r.page && Math.abs(nxt.y - r.y) <= r.h*1.8 && !nxt.nums.length && aDuTexte(nxt.textes) && !PDF_MOTS_EXCLUS.test(nxt.txt)){
+      const t = nxt.textes.filter(x=>!pdfEstCode(x.c) || nxt.textes.length>1).map(x=>x.c).join(' ');
+      if(t && t.length < 80){ l.nom += ' ' + t; nxt.pris = true; }
+    }
+    delete l.idx;
   });
   return out;
 }
@@ -2762,26 +2882,71 @@ function pdfArticleConnu(l){
   return state.articles.find(a=>{ const c = norm(a.code); return c.length>=4 && mots.includes(c); })
       || state.articles.find(a=>a.nom && a.nom.trim().toLowerCase()===String(l.nom).trim().toLowerCase()) || null;
 }
+// Lecture par l'IA (robot Google Apps Script qui garde la clé) ; renvoie null si l'IA n'est pas branchée
+function fichierEnBase64(f){
+  return new Promise((ok, ko)=>{ const r = new FileReader(); r.onload = ()=>ok(String(r.result).split(',')[1]||''); r.onerror = ko; r.readAsDataURL(f); });
+}
+async function lireAvecIA(url, f){
+  const idToken = fbAuth && fbAuth.currentUser ? await fbAuth.currentUser.getIdToken() : '';
+  const pdf = await fichierEnBase64(f);
+  const ctrl = new AbortController(); const minuteur = setTimeout(()=>ctrl.abort(), 180000);
+  try{
+    const r = await fetch(url, { method:'POST', body: JSON.stringify({ idToken, pdf, nom: f.name }), signal: ctrl.signal });
+    const j = await r.json();
+    if(j.erreur) throw new Error(j.erreur);
+    const unites = ['Forfait','Unité','Heure','Ens.'];
+    return { remarque: j.remarque||'', lignes: (j.lignes||[]).filter(l=>String(l.designation||'').trim()).map(l=>({
+      ref: String(l.reference||'').trim(), nom: String(l.designation||'').trim(),
+      qty: Number(l.quantite)||1, pu: Math.round((Number(l.prix_unitaire_ht)||0)*1000)/1000,
+      unite: unites.includes(l.unite) ? l.unite : 'Unité', ia: true })) };
+  } finally { clearTimeout(minuteur); }
+}
+async function brancherIA(){
+  const actuel = await sget('ia-pdf-url', '');
+  const url = prompt("Colle l'adresse du robot IA (elle commence par https://script.google.com/macros/s/…/exec). Laisse vide pour débrancher l'IA.", actuel||'');
+  if(url===null) return false;
+  const propre = url.trim();
+  if(propre && !/^https:\/\/script\.google(usercontent)?\.com\//.test(propre)){ showToast("Ce n'est pas une adresse de robot Google Apps Script"); return false; }
+  await sset('ia-pdf-url', propre);
+  showToast(propre ? 'IA branchée' : 'IA débranchée');
+  return true;
+}
 async function importerPdfDevis(b, files){
   if(!files || !files.length) return;
-  showToast('Lecture des PDF…');
-  const lignes = [], vides = [];
+  const urlIA = await sget('ia-pdf-url', '');
+  showToast(urlIA ? "L'IA lit " + (files.length>1 ? 'les PDF' : 'le PDF') + '… (jusqu\'à 1 minute par PDF)' : 'Lecture des PDF…');
+  const lignes = [], vides = [], nonLus = [], remarquesIA = [], erreursIA = [];
   for(const f of files){
+    if(urlIA){
+      try{
+        const res = await lireAvecIA(urlIA, f);
+        if(res.remarque) remarquesIA.push(f.name + ' : ' + res.remarque);
+        if(res.lignes.length){ res.lignes.forEach(l=>{ l.fichier = f.name; l.art = pdfArticleConnu(l); l.ok = true; lignes.push(l); }); continue; }
+        erreursIA.push(f.name + " : l'IA n'a trouvé aucune ligne");
+      }catch(e){ console.error('IA PDF', f.name, e); erreursIA.push(f.name + ' : ' + (e.name==='AbortError' ? "l'IA a mis trop de temps" : e.message)); }
+    }
     try{
-      const trouvees = pdfTrouverArticles(await pdfLignesTexte(f));
-      if(!trouvees.length) vides.push(f.name);
+      const rows = await pdfLignesTexte(f, t=>showToast(t));
+      const trouvees = pdfTrouverArticles(rows);
+      if(rows.ocr) trouvees.forEach(l=>{ l.ocr = true; });
+      if(!rows.length) vides.push(f.name);
+      else if(!trouvees.length) nonLus.push({ nom: f.name, texte: rows.map(r=>r.cells.join(' | ')).join('\n') });
       trouvees.forEach(l=>{ l.fichier = f.name; l.art = pdfArticleConnu(l); l.ok = true; lignes.push(l); });
     }catch(e){ console.error('Import PDF', f.name, e); vides.push(f.name); }
   }
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  const fmt = n=>String(Math.round(n*100)/100).replace('.',',');
+  const fmt = n=>String(Math.round(n*1000)/1000).replace('.',',');
   const dessiner = ()=>{
     const nb = lignes.filter(l=>l.ok).length;
     ov.innerHTML = `<div style="background:#fff;color:#22262B;border-radius:12px;padding:20px;width:100%;max-width:980px;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)">
       <h3 style="margin:0 0 4px;font-size:18px">Lignes trouvées dans ${files.length>1? files.length+' PDF' : 'le PDF'}</h3>
       <p style="margin:0 0 12px;color:#667085;font-size:13px">Vérifie et corrige si besoin, décoche ce que tu ne veux pas, puis ajoute au devis. Tu pourras encore tout modifier après.</p>
-      ${vides.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FEF3F2;color:#B42318;border-radius:8px;font-size:13px">Rien trouvé dans : ${vides.map(escD).join(', ')}. Si c'est un PDF scanné (une photo), le texte ne peut pas être lu : ajoute ces lignes à la main.</p>` : ''}
+      ${vides.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FEF3F2;color:#B42318;border-radius:8px;font-size:13px">Aucun texte lisible dans : ${vides.map(escD).join(', ')} (image trop floue ou PDF abîmé). Ajoute ces lignes à la main.</p>` : ''}
+      ${urlIA ? '' : ''}
+      ${erreursIA.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FEF3F2;color:#B42318;border-radius:8px;font-size:13px">IA : ${erreursIA.map(escD).join(' · ')}. Lecture simple utilisée à la place.</p>` : ''}
+      ${remarquesIA.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FFFAEB;color:#B54708;border-radius:8px;font-size:13px">À vérifier — ${remarquesIA.map(escD).join(' · ')}</p>` : ''}
+      ${nonLus.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FFFAEB;color:#B54708;border-radius:8px;font-size:13px">Le texte de ${nonLus.map(x=>escD(x.nom)).join(', ')} a été lu, mais aucune ligne « quantité × prix = montant » n'a été reconnue. <button class="btn secondary small" id="ip-copier">Copier le texte lu</button> et envoie-le-moi pour que j'adapte la lecture.</p>` : ''}
       ${lignes.length ? `
       <label style="display:flex;align-items:center;gap:.5rem;font-size:13px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="ip-mesprix" style="width:auto" ${b._ipMesPrix!==false?'checked':''}> Pour les articles reconnus dans ma liste, mettre <strong>mes</strong> prix de vente</label>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -2793,14 +2958,21 @@ async function importerPdfDevis(b, files){
           <td style="padding:6px"><input data-ip-qty="${i}" inputmode="decimal" value="${fmt(l.qty)}" style="width:60px"></td>
           <td style="padding:6px"><select data-ip-unite="${i}">${UNIT_OPTIONS.map(u=>`<option ${l.unite===u?'selected':''}>${u}</option>`).join('')}</select></td>
           <td style="padding:6px"><input data-ip-pu="${i}" inputmode="decimal" value="${fmt(l.art && b._ipMesPrix!==false && !l.puTouche ? l.art.vente : l.pu)}" style="width:90px"></td>
-          <td style="padding:6px;white-space:nowrap">${l.art?'<span style="background:#ECFDF3;color:#067647;padding:2px 8px;border-radius:6px;font-size:12px">dans ma liste</span>':'<span style="background:#F2F4F7;color:#475467;padding:2px 8px;border-radius:6px;font-size:12px">article libre</span>'}</td>
+          <td style="padding:6px;white-space:nowrap">${l.ocr?'<span style="background:#FFFAEB;color:#B54708;padding:2px 8px;border-radius:6px;font-size:12px;margin-right:4px" title="Lu sur une image : vérifie les chiffres">scanné</span>':''}${l.ia?'<span style="background:#F4F3FF;color:#5925DC;padding:2px 8px;border-radius:6px;font-size:12px;margin-right:4px">IA</span>':''}${l.art?'<span style="background:#ECFDF3;color:#067647;padding:2px 8px;border-radius:6px;font-size:12px">dans ma liste</span>':'<span style="background:#F2F4F7;color:#475467;padding:2px 8px;border-radius:6px;font-size:12px">article libre</span>'}</td>
         </tr>`).join('')}
       </table>` : ''}
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+        ${urlIA ? '<button class="btn secondary" id="ip-reglage" style="margin-right:auto">Réglage IA</button>' : ''}
         <button class="btn secondary" id="ip-annuler">Annuler</button>
         ${lignes.length ? `<button class="btn" id="ip-ok">Ajouter ${nb} ligne${nb>1?'s':''} au devis</button>` : ''}
       </div></div>`;
     ov.querySelector('#ip-annuler').onclick = ()=>ov.remove();
+    const bia = ov.querySelector('#ip-ia');
+    const breg = ov.querySelector('#ip-reglage');
+    if(breg) breg.onclick = async ()=>{ await brancherIA(); };
+    if(bia) bia.onclick = async ()=>{ if(await brancherIA()){ ov.remove(); importerPdfDevis(b, files); } };
+    const cp = ov.querySelector('#ip-copier');
+    if(cp) cp.onclick = async ()=>{ try{ await navigator.clipboard.writeText(nonLus.map(x=>'=== '+x.nom+'\n'+x.texte).join('\n\n')); showToast('Texte copié'); }catch(e){ showToast('Copie impossible'); } };
     ov.querySelectorAll('[data-ip-ok]').forEach(c=>c.onchange = ()=>{ lignes[+c.dataset.ipOk].ok = c.checked; dessiner(); });
     const lier = (attr, f)=>ov.querySelectorAll('[data-ip-'+attr+']').forEach(inp=>inp.oninput = inp.onchange = ()=>f(lignes[+inp.getAttribute('data-ip-'+attr)], inp.value));
     lier('ref', (l,v)=>{ l.ref = v; if(l.art && v!==l.art.code) l.art = null; });
