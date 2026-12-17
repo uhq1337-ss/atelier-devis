@@ -2787,15 +2787,15 @@ function pdfTrouverArticles(rows){
   let hdr = null;
   lu.forEach(r=>{
     if(r.nums.length <= 1){
-      const h = {};
+      const h = {}, cols = [];
       r.cells.forEach((c,i)=>{
         const b = r.box && r.box[i]; if(!b) return;
         const t = c.trim();
         if(H_QTE.test(t) && !h.qty) h.qty = b;
-        else if(H_PU.test(t) && (!h.pu || /net/i.test(t))) h.pu = b;
-        else if(H_TOT.test(t) && !h.tot) h.tot = b;
+        else if(H_PU.test(t)){ if(!h.pu || /net/i.test(t)) h.pu = b; cols.push({ label: t, b, sorte:'pu' }); }
+        else if(H_TOT.test(t)){ if(!h.tot) h.tot = b; cols.push({ label: t, b, sorte:'tot' }); }
       });
-      if(Object.keys(h).length >= 2 && (h.qty || h.pu)){ hdr = h; r.estEntete = true; }
+      if(Object.keys(h).length >= 2 && (h.qty || h.pu)){ h.cols = cols; hdr = h; r.estEntete = true; }
     }
     r.hdr = hdr;
   });
@@ -2823,7 +2823,7 @@ function pdfTrouverArticles(rows){
           const qty = q>=0 ? r.nums[q].n : null, pu = r.nums[j].n;
           if(q<0 || qty<=0 || qty>100000 || pu<=0) continue;
           const tol = Math.max(0.05, tot*0.006);
-          if(Math.abs(qty*pu - tot) <= tol || (r.pct!==null && Math.abs(qty*pu*(1-r.pct/100) - tot) <= tol)) trouve = { iq:r.nums[q].i, qty, pu: Math.round(tot/qty*10000)/10000, tot };
+          if(Math.abs(qty*pu - tot) <= tol || (r.pct!==null && Math.abs(qty*pu*(1-r.pct/100) - tot) <= tol)) trouve = { iq:r.nums[q].i, qty, pu: Math.round(tot/qty*10000)/10000, tot, puBrut: pu };
         }
       }
     }
@@ -2861,7 +2861,29 @@ function pdfTrouverArticles(rows){
         .sort((a,b)=>Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0];
       if(v){ ref = v.cells[0]; v.refPris = true; v.pris = true; }
     }
-    out.push({ ref, nom: desc.map(t=>t.c).join(' ').replace(/[|]+/g,' ').replace(/(^|\s)[—–-](?=\s|$)/g,' ').replace(/\s+/g,' ').trim().replace(/^["«\s]+|["»\s]+$/g,''), qty: trouve.qty, pu: trouve.pu, unite: unite || 'Unité', idx });
+    // tous les prix possibles de la ligne (pour choisir lequel on garde)
+    const prix = {};
+    if(trouve.tot) prix['Montant de la ligne \u00f7 Qt\u00e9'] = trouve.tot / trouve.qty;
+    if(r.hdr && r.hdr.cols && r.hdr.cols.length){
+      r.nums.forEach(n=>{
+        if(n.i <= trouve.iq) return;
+        let best = null, score = -Infinity;
+        r.hdr.cols.concat(r.hdr.qty ? [{ b:r.hdr.qty, sorte:'qty' }] : []).forEach(c=>{
+          const rec = Math.min(n.b.xe, c.b.xe) - Math.max(n.b.x, c.b.x);
+          const sc = rec > 0 ? 1000 + rec : -Math.abs((n.b.x+n.b.xe)/2 - (c.b.x+c.b.xe)/2);
+          if(sc > score){ score = sc; best = c; }
+        });
+        if(!best || score < -60 || best.sorte==='qty') return;
+        const cle = best.sorte==='tot' ? best.label + ' \u00f7 Qt\u00e9' : best.label;
+        if(prix[cle]===undefined) prix[cle] = best.sorte==='tot' ? n.n / trouve.qty : n.n;
+      });
+      // le montant lu dans la colonne remplace le calcul générique
+      if(Object.keys(prix).some(k=>k!=='Montant de la ligne \u00f7 Qt\u00e9' && /\u00f7/.test(k))) delete prix['Montant de la ligne \u00f7 Qt\u00e9'];
+    }
+    if(!(r.hdr && r.hdr.cols && r.hdr.cols.length) && trouve.puBrut && Math.abs(trouve.puBrut - trouve.tot/trouve.qty) > 0.0001) prix['Prix unitaire \u00e9crit'] = trouve.puBrut;
+    if(!Object.keys(prix).length) prix['Prix unitaire'] = trouve.pu;
+    Object.keys(prix).forEach(k=>{ prix[k] = Math.round(prix[k]*10000)/10000; });
+    out.push({ prix, ref, nom: desc.map(t=>t.c).join(' ').replace(/[|]+/g,' ').replace(/(^|\s)[—–-](?=\s|$)/g,' ').replace(/\s+/g,' ').trim().replace(/^["«\s]+|["»\s]+$/g,''), qty: trouve.qty, pu: trouve.pu, unite: unite || 'Unité', idx });
   });
   // total HT écrit dans le PDF (le dernier trouvé = le total final)
   let totalDoc = null;
@@ -2936,7 +2958,7 @@ async function importerPdfDevis(b, files){
       const rows = await pdfLignesTexte(f, t=>showToast(t));
       const trouvees = pdfTrouverArticles(rows);
       if(rows.ocr) trouvees.forEach(l=>{ l.ocr = true; });
-      if(trouvees.length) verifs.push({ nom: f.name, doc: trouvees.totalDoc, lu: trouvees.reduce((s,l)=>s + l.qty*l.pu, 0), nb: trouvees.length, pages: rows.length ? rows[rows.length-1].page : 0 });
+      if(trouvees.length) verifs.push({ nom: f.name, doc: trouvees.totalDoc, nb: trouvees.length, pages: rows.length ? rows[rows.length-1].page : 0 });
       if(!rows.length) vides.push(f.name);
       else if(!trouvees.length) nonLus.push({ nom: f.name, texte: rows.map(r=>r.cells.join(' | ')).join('\n') });
       trouvees.forEach(l=>{ l.fichier = f.name; l.art = pdfArticleConnu(l); l.ok = true; lignes.push(l); });
@@ -2945,6 +2967,26 @@ async function importerPdfDevis(b, files){
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const fmt = n=>String(Math.round(n*10000)/10000).replace('.',',');
+  // quels prix le PDF propose (Px Un., P.U. Net, Mnt Net ÷ Qté...) et lequel on prend
+  const cles = [...new Set(lignes.flatMap(l=>Object.keys(l.prix||{})))];
+  let choixPrix = cles.find(k=>/mnt|montant/i.test(k)) || cles.find(k=>/\u00f7/.test(k)) || cles.find(k=>/net/i.test(k)) || cles[0];
+  const appliquerPrix = ()=>lignes.forEach(l=>{ if(l.prix && l.prix[choixPrix]!==undefined){ l.pu = l.prix[choixPrix]; l.puTouche = false; } });
+  const etapeChoix = ()=>{
+    const ex = lignes.find(l=>cles.every(k=>l.prix && l.prix[k]!==undefined)) || lignes[0];
+    ov.innerHTML = `<div style="background:#fff;color:#22262B;border-radius:12px;padding:20px;width:100%;max-width:520px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+      <h3 style="margin:0 0 4px;font-size:18px">Quel prix on prend ?</h3>
+      <p style="margin:0 0 12px;color:#667085;font-size:13px">Le PDF a plusieurs colonnes de prix. Choisis celle qui sera ton prix unitaire HT ; tout sera recalcul\u00e9 avec. Exemple sur la ligne \u00ab ${escD(String(ex.nom).slice(0,50))} \u00bb (qt\u00e9 ${fmt(ex.qty)}) :</p>
+      ${cles.map(k=>`<label style="display:flex;align-items:center;gap:.6rem;padding:10px 12px;border:1px solid #EAECF0;border-radius:8px;margin-bottom:8px;cursor:pointer">
+        <input type="radio" name="ip-choix" value="${escD(k)}" style="width:auto" ${k===choixPrix?'checked':''}>
+        <span style="flex:1"><strong>${escD(k)}</strong>${/\u00f7/.test(k) ? '<br><span style="font-size:12px;color:#667085">le total de chaque ligne sera exactement ce montant</span>' : ''}</span>
+        <span class="num" style="white-space:nowrap">${ex.prix && ex.prix[k]!==undefined ? fmt(ex.prix[k]) + ' \u20ac' : '\u2013'}</span></label>`).join('')}
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+        <button class="btn secondary" id="ic-annuler">Annuler</button>
+        <button class="btn" id="ic-ok">Continuer</button>
+      </div></div>`;
+    ov.querySelector('#ic-annuler').onclick = ()=>ov.remove();
+    ov.querySelector('#ic-ok').onclick = ()=>{ const r = ov.querySelector('input[name="ip-choix"]:checked'); if(r) choixPrix = r.value; appliquerPrix(); dessiner(); };
+  };
   const dessiner = ()=>{
     const nb = lignes.filter(l=>l.ok).length;
     ov.innerHTML = `<div style="background:#fff;color:#22262B;border-radius:12px;padding:20px;width:100%;max-width:980px;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)">
@@ -2956,11 +2998,13 @@ async function importerPdfDevis(b, files){
       ${remarquesIA.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FFFAEB;color:#B54708;border-radius:8px;font-size:13px">À vérifier — ${remarquesIA.map(escD).join(' · ')}</p>` : ''}
       ${verifs.map(v=>{
         const e = n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:2})+' €';
+        v.lu = lignes.filter(l=>l.fichier===v.nom).reduce((s,l)=>s + parseNum(l.qty)*parseNum(l.pu), 0);
         const ok = v.doc!=null && Math.abs(v.doc - v.lu) <= 0.05;
         const fond = v.doc==null ? 'background:#F2F4F7;color:#475467' : ok ? 'background:#ECFDF3;color:#067647' : 'background:#FFFAEB;color:#B54708';
         return `<p style="margin:0 0 8px;padding:8px 12px;${fond};border-radius:8px;font-size:13px"><strong>${escD(v.nom)}</strong> — ${v.pages} page${v.pages>1?'s':''}, ${v.nb} ligne${v.nb>1?'s':''} lue${v.nb>1?'s':''}, total des lignes : <strong>${e(v.lu)} HT</strong>${v.doc==null ? ' (pas de « Total HT » trouvé dans le PDF pour comparer)' : ok ? ` = Total HT du PDF ${e(v.doc)} ✓` : ` ≠ Total HT du PDF ${e(v.doc)} : il manque ou il y a en trop ${e(v.doc - v.lu)}, vérifie les lignes.`}</p>`;
       }).join('')}
       ${nonLus.length ? `<p style="margin:0 0 12px;padding:8px 12px;background:#FFFAEB;color:#B54708;border-radius:8px;font-size:13px">Le texte de ${nonLus.map(x=>escD(x.nom)).join(', ')} a été lu, mais aucune ligne « quantité × prix = montant » n'a été reconnue. <button class="btn secondary small" id="ip-copier">Copier le texte lu</button> et envoie-le-moi pour que j'adapte la lecture.</p>` : ''}
+      ${lignes.length && cles.length > 1 ? `<div style="display:flex;align-items:center;gap:.6rem;font-size:13px;margin:4px 0 10px"><strong>Prix pris :</strong><select id="ip-prix" style="width:auto">${cles.map(k=>`<option value="${escD(k)}" ${k===choixPrix?'selected':''}>${escD(k)}</option>`).join('')}</select><span style="color:#667085">(change-le : tous les prix se recalculent)</span></div>` : ''}
       ${lignes.length ? `
       <label style="display:flex;align-items:center;gap:.5rem;font-size:13px;margin-bottom:6px;cursor:pointer"><input type="checkbox" id="ip-titres" style="width:auto" ${b._ipTitres!==false?'checked':''}> Mettre un <strong>titre</strong> avant les lignes de chaque PDF (le nom du fichier, modifiable ensuite)</label>
       <label style="display:flex;align-items:center;gap:.5rem;font-size:13px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="ip-mesprix" style="width:auto" ${b._ipMesPrix!==false?'checked':''}> Pour les articles reconnus dans ma liste, mettre <strong>mes</strong> prix de vente</label>
@@ -2995,6 +3039,7 @@ async function importerPdfDevis(b, files){
     lier('qty', (l,v)=>{ l.qty = parseNum(v); });
     lier('unite', (l,v)=>{ l.unite = v; });
     lier('pu', (l,v)=>{ l.pu = parseNum(v); l.puTouche = true; });
+    const sp = ov.querySelector('#ip-prix'); if(sp) sp.onchange = ()=>{ choixPrix = sp.value; appliquerPrix(); dessiner(); };
     const ti = ov.querySelector('#ip-titres'); if(ti) ti.onchange = ()=>{ b._ipTitres = ti.checked; };
     const mp = ov.querySelector('#ip-mesprix'); if(mp) mp.onchange = ()=>{ b._ipMesPrix = mp.checked; dessiner(); };
     const ok = ov.querySelector('#ip-ok');
@@ -3014,10 +3059,40 @@ async function importerPdfDevis(b, files){
       showToast(choisies.length + ' ligne' + (choisies.length>1?'s':'') + ' ajoutée' + (choisies.length>1?'s':'') + ' au devis');
     };
   };
-  dessiner();
+  if(cles.length > 1) etapeChoix(); else { appliquerPrix(); dessiner(); }
   document.body.appendChild(ov);
 }
 
+// Fenêtre : nom du titre + où le placer dans le devis
+function fenetreTitre(b){
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const nomLigne = l => estTitre(l) ? '\u25B8 ' + (l.titre||'(titre sans nom)') : ((ligneArt(l)||{}).nom || '(ligne vide)');
+  ov.innerHTML = `<div style="background:#fff;color:#22262B;border-radius:12px;padding:20px;width:100%;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <h3 style="margin:0 0 12px;font-size:17px">Ajouter un titre</h3>
+    <div class="field"><label>Titre</label><input id="ft-nom" placeholder="Ex : Devis froid"></div>
+    <div class="field"><label>O\u00f9 le mettre ?</label><select id="ft-pos">
+      <option value="0">Tout en haut du devis</option>
+      ${b.lignes.map((l,i)=> i===0 ? '' : `<option value="${i}">Avant : ${escD((String(i+1)+'. '+nomLigne(l)).slice(0,90))}</option>`).join('')}
+      <option value="${b.lignes.length}" selected>Tout en bas du devis</option>
+    </select></div>
+    <p class="hint" style="margin:.2rem 0 0">Tu pourras ensuite d\u00e9placer le titre et les lignes en les glissant avec la poign\u00e9e \u2807\u2807 \u00e0 gauche.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn secondary" id="ft-annuler">Annuler</button>
+      <button class="btn" id="ft-ok">Ajouter le titre</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const nom = ov.querySelector('#ft-nom'); nom.focus();
+  ov.querySelector('#ft-annuler').onclick = ()=>ov.remove();
+  const valider = ()=>{
+    const t = nom.value.trim(); if(!t){ showToast('\u00c9cris le titre'); nom.focus(); return; }
+    const pos = +ov.querySelector('#ft-pos').value;
+    b.lignes.splice(pos, 0, { type:'titre', titre:t });
+    ov.remove(); saveBuilderDraft(); render();
+  };
+  ov.querySelector('#ft-ok').onclick = valider;
+  nom.onkeydown = e=>{ if(e.key==='Enter') valider(); if(e.key==='Escape') ov.remove(); };
+}
 // Titre de section dans un devis (ex. « Devis froid ») : pas de prix, sert à regrouper les lignes
 const estTitre = l => !!(l && l.type==='titre');
 // Sous-total de la section qui commence au titre n° i
@@ -3133,11 +3208,13 @@ function renderBuilderForm(){
 
   <div class="card">
     <h2 class="sec-title">Lignes du devis</h2>
-    ${b.lignes.length ? `<div class="line-head" style="grid-template-columns:120px 2fr 90px 90px 100px 100px 28px 32px"><div>R\u00e9f\u00e9rence</div><div>Article</div><div>Qt\u00e9</div><div>Unit\u00e9</div><div>PU HT</div><div style="text-align:right">Total HT</div><div></div><div></div></div>` : ''}
+    ${b.lignes.length ? `<div class="line-head" style="grid-template-columns:22px 120px 2fr 90px 90px 100px 100px 28px 32px"><div></div><div>R\u00e9f\u00e9rence</div><div>Article</div><div>Qt\u00e9</div><div>Unit\u00e9</div><div>PU HT</div><div style="text-align:right">Total HT</div><div></div><div></div></div>` : ''}
     ${b.lignes.map((l,i)=>{
+      const poignee = `<div class="ln-drag" draggable="true" data-drag="${i}" title="Glisser pour d\u00e9placer" style="cursor:grab;color:var(--muted);font-size:16px;text-align:center;user-select:none">\u2807\u2807</div>`;
       const monter = i>0 ? `<button class="rm-btn" data-line-up="${i}" aria-label="Monter la ligne" title="Monter" style="font-size:14px">\u2191</button>` : '<div></div>';
       if(estTitre(l)) return `
-      <div class="line-row" style="grid-template-columns:1fr 200px 28px 32px;background:var(--dash-violet-l, #F1E6D2);border-radius:8px;padding:4px 6px;margin-top:8px">
+      <div class="line-row" data-row="${i}" style="grid-template-columns:22px 1fr 200px 28px 32px;background:var(--dash-violet-l, #F1E6D2);border-radius:8px;padding:4px 6px;margin-top:8px">
+        ${poignee}
         <input type="text" data-line-titre="${i}" value="${escD(l.titre||'')}" placeholder="Titre de la partie (ex. Devis froid)" style="font-weight:700">
         <div class="lt" style="font-weight:700">Sous-total : ${eur(sousTotalSection(b.lignes, i))}</div>
         ${monter}
@@ -3145,7 +3222,8 @@ function renderBuilderForm(){
       </div>`;
       const art = ligneArt(l);
       return `
-      <div class="line-row" style="grid-template-columns:120px 2fr 90px 90px 100px 100px 28px 32px">
+      <div class="line-row" data-row="${i}" style="grid-template-columns:22px 120px 2fr 90px 90px 100px 100px 28px 32px">
+        ${poignee}
         <input type="text" data-line-ref="${i}" value="${escD(art?art.code:'')}" placeholder="R\u00e9f." autocomplete="off">
         <input type="text" data-line-name="${i}" value="${escD(art?art.nom:'')}" placeholder="Nom de l'article" autocomplete="off">
         <input type="text" inputmode="decimal" value="${l.qty}" data-line-qty="${i}">
@@ -3357,7 +3435,25 @@ function bindBuilder(){
   document.querySelectorAll('[data-line-pu]').forEach(inp=>{
     inp.oninput = (e)=>{ b.lignes[+inp.dataset.linePu].pu = e.target.value; saveBuilderDraft(); render(); };
   });
-  document.getElementById('add-titre').onclick = ()=>{ b.lignes.push({type:'titre', titre:''}); saveBuilderDraft(); render(); const ins = document.querySelectorAll('[data-line-titre]'); if(ins.length) ins[ins.length-1].focus(); };
+  document.getElementById('add-titre').onclick = ()=>fenetreTitre(b);
+  // glisser-déposer des lignes (poignée à gauche)
+  let deplace = -1;
+  document.querySelectorAll('[data-drag]').forEach(h=>{
+    h.ondragstart = (e)=>{ deplace = +h.dataset.drag; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(deplace)); const row = h.closest('.line-row'); if(row){ e.dataTransfer.setDragImage(row, 10, 10); row.style.opacity = '.4'; } };
+    h.ondragend = ()=>{ document.querySelectorAll('.line-row').forEach(r=>{ r.style.opacity=''; r.style.boxShadow=''; }); };
+  });
+  document.querySelectorAll('.line-row[data-row]').forEach(row=>{
+    row.ondragover = (e)=>{ if(deplace<0) return; e.preventDefault(); const r = row.getBoundingClientRect(); const dessous = e.clientY > r.top + r.height/2; row.style.boxShadow = dessous ? 'inset 0 -3px 0 var(--dash-violet, #A6772E)' : 'inset 0 3px 0 var(--dash-violet, #A6772E)'; row.dataset.dessous = dessous ? '1' : ''; };
+    row.ondragleave = ()=>{ row.style.boxShadow = ''; };
+    row.ondrop = (e)=>{
+      e.preventDefault(); if(deplace<0) return;
+      let cible = +row.dataset.row + (row.dataset.dessous ? 1 : 0);
+      const [l] = b.lignes.splice(deplace, 1);
+      if(deplace < cible) cible--;
+      b.lignes.splice(cible, 0, l);
+      deplace = -1; saveBuilderDraft(); render();
+    };
+  });
   document.querySelectorAll('[data-line-titre]').forEach(inp=>{
     inp.oninput = (e)=>{ b.lignes[+inp.dataset.lineTitre].titre = e.target.value; saveBuilderDraft(); };
   });
