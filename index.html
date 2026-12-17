@@ -131,6 +131,26 @@
   .p2-table.p2-compact td:nth-child(2){font-size:9.5px;overflow-wrap:anywhere;}
   .p2-table.p2-compact td:nth-child(3){overflow-wrap:anywhere;}
   .p2-table.p2-compact td:nth-child(n+4){white-space:nowrap;}
+  /* modèle « pro par pages » : en-tête de couleur, lignes rayées, bandes de partie, sous-totaux */
+  .p2-table.p2-compact thead th{background:var(--p2-color,#1B2A4A) !important;color:#fff !important;border:none !important;}
+  .p2-table.p2-compact tbody td{border:none;border-bottom:.5px solid #E6E8EC;background:#fff;}
+  .p2-table.p2-compact tr.z td{background:#F1F3F6;}
+  .p2-table.p2-compact tr.p2-titre td{background:#E9EEF7;color:var(--p2-color,#1B2A4A);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-left:3px solid var(--p2-color,#1B2A4A);padding:.45rem .5rem;}
+  .p2-table.p2-compact tr.p2-st td{font-weight:700;background:#fff;border-bottom:1.5px solid var(--p2-color,#1B2A4A);padding:.4rem .3rem;}
+  .p2-table.p2-compact tr.p2-report td{color:#555;font-style:italic;background:#fff;}
+  .p2-table.p2-compact tr.p2-report td.num{font-style:normal;font-weight:700;color:#1c1c1c;}
+  /* vraies pages A4 */
+  .paper-wrap.pg-wrap + .paper-wrap.pg-wrap{margin-top:14px;}
+  .paper2.pg-sheet{height:297mm;position:relative;}
+  .paper2.pg-sheet .pg-content{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
+  .paper2.pg-sheet .pg-content > *{flex:0 0 auto;}
+  .paper2.pg-sheet .pg-foot{display:flex;justify-content:space-between;font-size:9px;color:#8a8f98;padding:6px 36px 10px;border-top:.5px solid #E6E8EC;}
+  .paper2.pg-sheet .pg-mini{display:flex;justify-content:space-between;align-items:center;padding:18px 36px 10px;border-bottom:2px solid var(--p2-color,#1B2A4A);}
+  .paper2.pg-sheet .pg-mini img{max-height:34px;max-width:160px;object-fit:contain;}
+  .paper2.pg-sheet .pg-mini .nm{font-weight:800;font-size:18px;color:var(--p2-color,#1B2A4A);letter-spacing:.04em;}
+  .paper2.pg-sheet .pg-mini .rt{text-align:right;font-size:11px;color:#555;}
+  .paper2.pg-sheet .pg-mini .rt b{display:block;font-size:16px;color:var(--p2-color,#1B2A4A);}
+  @media print{ .paper-wrap.pg-wrap{break-after:page;page-break-after:always;padding:0;background:none;} .paper-wrap.pg-wrap + .paper-wrap.pg-wrap{margin-top:0;} }
 
   .p2-bottom-row{display:flex;gap:20px;margin-bottom:20px;align-items:stretch;}
   .p2-conditions{flex:1.3;background:var(--paper);border:1px solid var(--line-strong);border-radius:4px;padding:18px 16px 14px;}
@@ -1527,7 +1547,7 @@ function previewDevisHtml(b){
     const tmp = document.createElement('div');
     tmp.innerHTML = renderDocView('__apercu', doc);
     const pw = tmp.querySelector('.paper-wrap');
-    return pw ? pw.outerHTML : '';
+    return pw ? `<div class="ap-pages">${pw.outerHTML}</div>` : '';
   }catch(e){ console.error('Aperçu :', e); return ''; }
 }
 let apercuTimer = null;
@@ -1542,8 +1562,10 @@ function majApercu(){
 // réduit la feuille A4 de l'aperçu pour qu'elle tienne en entier dans la colonne (rien de coupé)
 function ajusterApercu(){
   const el = document.getElementById('live-preview'); if(!el || !el.offsetWidth) return;
-  const pw = el.querySelector('.paper-wrap'); if(!pw) return;
+  const pw = el.querySelector('.ap-pages'); if(!pw) return;
   pw.style.transform = 'none'; pw.style.width = 'max-content';
+  const feuille = pw.querySelector('.paper2:not(.pg-sheet)');
+  if(feuille && feuille.scrollHeight > mmToPxRatio()*297*1.05) paginerDoc(feuille);
   const s = Math.min(1, el.clientWidth / pw.scrollWidth);
   pw.style.transformOrigin = 'top left'; pw.style.transform = `scale(${s})`;
   el.style.height = (pw.scrollHeight * s) + 'px';
@@ -2778,7 +2800,7 @@ async function pdfLignesTexte(file, surProgres){
   rows.ocr = ocr;
   return rows;
 }
-const PDF_MOTS_EXCLUS = /\b(total|sous-total|tva|t\.v\.a|acompte|net à payer|net a payer|montant ttc|montant ht|remise globale|escompte|solde|reste à payer|iban|bic|siret|capital|report|à reporter|a reporter)(?![a-zà-ü])/i;
+const PDF_MOTS_EXCLUS = /\b(total|sous-total|tva|t\.v\.a|acompte|net à payer|net a payer|montant ttc|montant ht|remise globale|escompte|solde|reste à payer|iban|bic|siret|capital|report|à reporter|a reporter|validit[ée]|date de fin|fin de validit)(?![a-zà-ü])/i;
 const PDF_UNITES = { 'u':'Unité','un':'Unité','uv':'Unité','unité':'Unité','unite':'Unité','pce':'Unité','pc':'Unité','pièce':'Unité','piece':'Unité','ens':'Ens.','ens.':'Ens.','ensemble':'Ens.','forfait':'Forfait','ft':'Forfait','fft':'Forfait','f':'Forfait','h':'Heure','heure':'Heure','heures':'Heure','hr':'Heure','ml':'Unité','m':'Unité' };
 const pdfEstCode = c=>/^[A-Z0-9][A-Z0-9\-\/._]{2,29}$/i.test(c) && /\d/.test(c) && !/\s/.test(c);
 // Retrouve les lignes d'articles (désignation, quantité, prix unitaire) dans les lignes de texte
@@ -2856,6 +2878,7 @@ function pdfTrouverArticles(rows){
       if(qty>0 && pu && qty <= 100000 && premier < Infinity) trouve = { iq: premier, qty, pu, tot: tot || qty*pu };
     }
     if(!trouve) return;
+    if(trouve.tot > 5000000 || trouve.qty > 1000000) return; // un n° de devis ou une date pris pour un prix
     let textes = r.textes;
     let desc = textes.filter(t=>t.i < trouve.iq && !PDF_UNITES[t.c.toLowerCase()]);
     // désignation pas tout à fait à la même hauteur que les chiffres : on prend la ligne voisine
@@ -6402,11 +6425,18 @@ function renderDocView(id, override){
         <colgroup><col style="width:5%"><col style="width:${d.__eco?15:17}%"><col><col style="width:7%"><col style="width:8%"><col style="width:${d.__eco?11:13}%"><col style="width:${d.__eco?12:14}%">${d.__eco?'<col style="width:10%">':''}</colgroup>
         <thead><tr><th>N\u00b0</th><th>R\u00e9f\u00e9rence</th><th>Description</th><th style="text-align:right">Qt\u00e9</th><th>Unit\u00e9</th><th style="text-align:right">PU HT</th><th style="text-align:right">Total HT</th>${d.__eco?'<th style="text-align:right">\u00c9co-part.</th>':''}</tr></thead>
         <tbody>
-        ${(()=>{ let n = 0; return d.lignes.map((l,i)=>{
-          if(estTitre(l)) return `<tr class="p2-titre"><td colspan="6" style="background:#F3F4F6;font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;border-left:3px solid ${color}">${escD(l.titre||'')}</td><td style="text-align:right;background:#F3F4F6;font-weight:700" class="num">${eur(sousTotalSection(d.lignes, i))}</td>${d.__eco?'<td style="background:#F3F4F6"></td>':''}</tr>`;
-          n++;
+        ${(()=>{ let n = 0, z = 0;
+          // dernière ligne de chaque partie qui a un titre -> on y ajoute le sous-total
+          const finDe = {}; let titreEnCours = -1, derniere = -1;
+          d.lignes.forEach((l,i)=>{ if(estTitre(l)){ if(titreEnCours>=0 && derniere>titreEnCours) finDe[derniere] = titreEnCours; titreEnCours = i; } else derniere = i; });
+          if(titreEnCours>=0 && derniere>titreEnCours) finDe[derniere] = titreEnCours;
+          const nbCol = d.__eco ? 8 : 7;
+          return d.lignes.map((l,i)=>{
+          if(estTitre(l)){ z = 0; return `<tr class="p2-titre"><td colspan="${nbCol}">${escD(l.titre||'')}</td></tr>`; }
+          n++; z++;
           const art = ligneArt(l);
-          return `<tr>
+          const st = finDe[i]!==undefined ? `<tr class="p2-st"><td colspan="6">Sous-total ${escD(d.lignes[finDe[i]].titre||'')}</td><td class="num" style="text-align:right">${eur(sousTotalSection(d.lignes, finDe[i]))}</td>${d.__eco?'<td></td>':''}</tr>` : '';
+          return `<tr class="p2-ln${z%2===0?' z':''}" data-ht="${lineHT(l)}">
             <td>${n}</td>
             <td class="num">${art? art.code : ''}</td>
             <td>${art? art.nom : '(article supprim\u00e9)'}</td>
@@ -6415,7 +6445,7 @@ function renderDocView(id, override){
             <td style="text-align:right" class="num">${eurPU(parseNum(l.pu))}</td>
             <td style="text-align:right" class="num">${eur(lineHT(l))}</td>
             ${d.__eco ? `<td style="text-align:right" class="num">${art&&art.eco? eur(lineEcoTotal(l)):'\u2013'}</td>` : ''}
-          </tr>`;
+          </tr>${st}`;
         }).join(''); })()}
         </tbody>
       </table>
@@ -6754,8 +6784,93 @@ function mmToPxRatio(){
   document.body.removeChild(probe);
   return ratio || 3.78;
 }
+// Découpe un devis/facture trop long en vraies pages A4 : en-tête du tableau répété,
+// « À reporter » / « Report » entre les pages, « Page x/y » en bas de chaque page.
+function paginerDoc(sheet){
+  const wrapOrig = sheet && sheet.parentNode;
+  const inner = sheet && sheet.querySelector('#p2-scale-inner, .p2-scale-inner');
+  if(!wrapOrig || !inner || !sheet.offsetWidth) return false;
+  const banner = inner.querySelector('.p2-banner');
+  const body = inner.querySelector('.p2-body');
+  const table = body && body.querySelector('table.p2-table');
+  if(!banner || !body || !table) return false;
+  const pieds = Array.from(inner.children).filter(el=>el!==banner && el!==body);   // bandeau + mentions légales
+  const ttl = (banner.querySelector('.ttl')||{}).textContent || 'Devis';
+  const num = (banner.querySelector('.num')||{}).textContent || '';
+  const logo = banner.querySelector('img');
+  const nomCo = (banner.querySelector('.nm')||{}).textContent || '';
+  const nbCol = table.querySelectorAll('thead th').length || 7;
+  const eurF = n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:2})+' \u20ac';
+  const pages = [];
+  const nouvellePage = ()=>{
+    const wrap = document.createElement('div'); wrap.className = 'paper-wrap pg-wrap';
+    const pg = document.createElement('div'); pg.className = sheet.className + ' pg-sheet'; pg.setAttribute('style', sheet.getAttribute('style')||''); pg.style.height = '297mm'; pg.style.overflow = 'hidden';
+    const content = document.createElement('div'); content.className = 'pg-content';
+    if(pages.length===0){
+      content.appendChild(banner);
+    }else{
+      const mini = document.createElement('div'); mini.className = 'pg-mini';
+      mini.innerHTML = `<div>${logo ? '' : `<span class="nm">${escD(nomCo)}</span>`}</div><div class="rt"><b>${escD(ttl)}</b>${escD(num)} \u00b7 suite</div>`;
+      if(logo) mini.firstElementChild.appendChild(logo.cloneNode(true));
+      content.appendChild(mini);
+    }
+    const b = document.createElement('div'); b.className = body.className; content.appendChild(b);
+    const foot = document.createElement('div'); foot.className = 'pg-foot'; foot.innerHTML = `<span>${escD(nomCo || ttl)} ${escD(num)}</span><span class="pg-num"></span>`;
+    pg.appendChild(content); pg.appendChild(foot); wrap.appendChild(pg);
+    wrapOrig.parentNode.insertBefore(wrap, wrapOrig);
+    const page = { wrap, pg, content, b, foot };
+    pages.push(page); return page;
+  };
+  const deborde = p=>p.content.scrollHeight > p.content.clientHeight + 1;
+  let page = nouvellePage();
+  // 1) ce qui vient avant le tableau
+  const avant = [], apres = []; let vu = false;
+  Array.from(body.children).forEach(el=>{ if(el===table){ vu = true; return; } (vu ? apres : avant).push(el); });
+  avant.forEach(el=>{ page.b.appendChild(el); if(deborde(page) && page.b.children.length>1){ page = nouvellePage(); page.b.appendChild(el); } });
+  // 2) le tableau, ligne par ligne
+  const coque = ()=>{ const t = table.cloneNode(false); Array.from(table.children).forEach(c=>{ if(c.tagName!=='TBODY') t.appendChild(c.cloneNode(true)); }); const tb = document.createElement('tbody'); t.appendChild(tb); return { t, tb }; };
+  const ligneReport = (txt, montant)=>{ const tr = document.createElement('tr'); tr.className = 'p2-report'; tr.innerHTML = `<td colspan="6">${txt}</td><td class="num" style="text-align:right">${eurF(montant)}</td>${nbCol>7?'<td></td>':''}`; return tr; };
+  const lignes = Array.from(table.querySelectorAll('tbody > tr'));
+  let cumul = 0, tab = coque(); page.b.appendChild(tab.t);
+  lignes.forEach((tr, k)=>{
+    tab.tb.appendChild(tr);
+    const encore = k < lignes.length-1;
+    const rep = encore ? ligneReport('\u00c0 reporter', cumul + (parseFloat(tr.dataset.ht)||0)) : null;
+    if(rep) tab.tb.appendChild(rep);
+    const trop = deborde(page);
+    if(rep) rep.remove();
+    if(trop && tab.tb.children.length > 1){
+      tr.remove();
+      // pas de titre de partie tout seul en bas de page
+      const bouts = [];
+      while(tab.tb.lastElementChild && tab.tb.lastElementChild.classList.contains('p2-titre') && tab.tb.children.length>1) bouts.unshift(tab.tb.lastElementChild), tab.tb.lastElementChild.remove();
+      tab.tb.appendChild(ligneReport('\u00c0 reporter', cumul));
+      const n = pages.length;
+      page = nouvellePage(); tab = coque(); page.b.appendChild(tab.t);
+      tab.tb.appendChild(ligneReport('Report page ' + n, cumul));
+      bouts.forEach(x=>tab.tb.appendChild(x));
+      tab.tb.appendChild(tr);
+    }
+    cumul += parseFloat(tr.dataset.ht)||0;
+  });
+  // 3) récap, totaux, signature, conditions
+  apres.forEach(el=>{ page.b.appendChild(el); if(deborde(page)){ el.remove(); page = nouvellePage(); page.b.appendChild(el); } });
+  // 4) bandeau + mentions légales en bas de la dernière page
+  pieds.forEach(el=>page.content.appendChild(el));
+  if(pieds.length) pieds[0].style.marginTop = 'auto';
+  while(deborde(page) && page.b.children.length > 1){
+    const dernier = page.b.lastElementChild; dernier.remove();
+    const ancienne = page; page = nouvellePage(); page.b.appendChild(dernier);
+    pieds.forEach(el=>page.content.appendChild(el));
+    if(ancienne.b.children.length===0) break;
+  }
+  pages.forEach((p,i)=>{ p.foot.querySelector('.pg-num').textContent = `Page ${i+1}/${pages.length}`; });
+  wrapOrig.remove();
+  return true;
+}
 function fitDocToOnePage(root){
   root = root || document;
+  if(root.querySelector('#print-area .pg-sheet')) return;
   const mainSheet = root.querySelector('#print-area .paper2:not(.cgv-sheet)');
   const inner = root.querySelector('#p2-scale-inner');
   if(!mainSheet || !inner) return;
@@ -6771,7 +6886,8 @@ function fitDocToOnePage(root){
   const naturalHeight = inner.scrollHeight;
   if(naturalHeight <= 0) return;
 
-  const MULTI_PAGE_THRESHOLD = 1.4; // au-delà, on passe sur plusieurs pages au lieu de rapetisser le texte
+  const MULTI_PAGE_THRESHOLD = 1.05; // au-delà, on passe sur plusieurs pages au lieu de rapetisser le texte
+  if(naturalHeight > pageHeightPx * MULTI_PAGE_THRESHOLD && !mainSheet.classList.contains('travaux-doc') && paginerDoc(mainSheet)) return;
   if(naturalHeight > pageHeightPx * MULTI_PAGE_THRESHOLD){
     mainSheet.style.height = 'auto';
     mainSheet.classList.add('multi-page');
