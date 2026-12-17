@@ -131,13 +131,13 @@
   .p2-table.p2-compact td:nth-child(2){font-size:9.5px;overflow-wrap:anywhere;}
   .p2-table.p2-compact td:nth-child(3){overflow-wrap:anywhere;}
   .p2-table.p2-compact td:nth-child(n+4){white-space:nowrap;}
-  /* modèle « pro par pages » : en-tête de couleur, lignes rayées, bandes de partie, sous-totaux */
-  .p2-table.p2-compact thead th{background:var(--p2-color,#1B2A4A) !important;color:#fff !important;border:none !important;}
-  .p2-table.p2-compact tbody td{border:none;border-bottom:.5px solid #E6E8EC;background:#fff;}
-  .p2-table.p2-compact tr.z td{background:#F1F3F6;}
-  .p2-table.p2-compact tr.p2-titre td{background:#E9EEF7;color:var(--p2-color,#1B2A4A);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-left:3px solid var(--p2-color,#1B2A4A);padding:.45rem .5rem;}
-  .p2-table.p2-compact tr.p2-st td{font-weight:700;background:#fff;border-bottom:1.5px solid var(--p2-color,#1B2A4A);padding:.4rem .3rem;}
-  .p2-table.p2-compact tr.p2-report td{color:#555;font-style:italic;background:#fff;}
+  /* style A « minimal noir et blanc » : pas de fond, traits fins, sous-total souligné */
+  .p2-table.p2-compact thead th{background:#fff !important;color:#777 !important;border:none !important;border-bottom:1px solid #1c1c1c !important;font-weight:600;letter-spacing:.06em;}
+  .p2-table.p2-compact tbody td{border:none;border-bottom:.5px solid #E6E6E6;background:#fff;}
+  .p2-table.p2-compact tr.z td{background:#fff;}
+  .p2-table.p2-compact tr.p2-titre td{background:#fff;color:#1c1c1c;font-weight:700;font-size:12px;border:none;padding:.9rem .3rem .3rem;}
+  .p2-table.p2-compact tr.p2-st td{font-weight:700;background:#fff;border:none;border-top:1px solid #1c1c1c;padding:.4rem .3rem .6rem;}
+  .p2-table.p2-compact tr.p2-report td{color:#888;font-style:italic;background:#fff;border:none;}
   .p2-table.p2-compact tr.p2-report td.num{font-style:normal;font-weight:700;color:#1c1c1c;}
   /* vraies pages A4 */
   .paper-wrap.pg-wrap + .paper-wrap.pg-wrap{margin-top:14px;}
@@ -145,11 +145,11 @@
   .paper2.pg-sheet .pg-content{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
   .paper2.pg-sheet .pg-content > *{flex:0 0 auto;}
   .paper2.pg-sheet .pg-foot{display:flex;justify-content:space-between;font-size:9px;color:#8a8f98;padding:6px 36px 10px;border-top:.5px solid #E6E8EC;}
-  .paper2.pg-sheet .pg-mini{display:flex;justify-content:space-between;align-items:center;padding:18px 36px 10px;border-bottom:2px solid var(--p2-color,#1B2A4A);}
+  .paper2.pg-sheet .pg-mini{display:flex;justify-content:space-between;align-items:flex-end;padding:18px 36px 8px;border-bottom:1.5px solid #1c1c1c;}
   .paper2.pg-sheet .pg-mini img{max-height:34px;max-width:160px;object-fit:contain;}
   .paper2.pg-sheet .pg-mini .nm{font-weight:800;font-size:18px;color:var(--p2-color,#1B2A4A);letter-spacing:.04em;}
   .paper2.pg-sheet .pg-mini .rt{text-align:right;font-size:11px;color:#555;}
-  .paper2.pg-sheet .pg-mini .rt b{display:block;font-size:16px;color:var(--p2-color,#1B2A4A);}
+  .paper2.pg-sheet .pg-mini .rt b{display:block;font-size:16px;color:#1c1c1c;}
   @media print{ .paper-wrap.pg-wrap{break-after:page;page-break-after:always;padding:0;background:none;} .paper-wrap.pg-wrap + .paper-wrap.pg-wrap{margin-top:0;} }
 
   .p2-bottom-row{display:flex;gap:20px;margin-bottom:20px;align-items:stretch;}
