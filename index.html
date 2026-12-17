@@ -124,6 +124,13 @@
   .p2-table th:nth-child(7), .p2-table td:nth-child(7),
   .p2-table th:nth-child(8), .p2-table td:nth-child(8){white-space:nowrap;}
   .p2-table tr:last-child td{border-bottom:1px solid var(--line-strong);}
+  /* tableau compact : tout tient en largeur, une ligne = le moins de hauteur possible */
+  .p2-table.p2-compact{table-layout:fixed;font-size:10.5px;}
+  .p2-table.p2-compact th{padding:.45rem .3rem;font-size:8.5px;white-space:normal;}
+  .p2-table.p2-compact td{padding:.32rem .3rem;line-height:1.25;vertical-align:top;}
+  .p2-table.p2-compact td:nth-child(2){font-size:9.5px;overflow-wrap:anywhere;}
+  .p2-table.p2-compact td:nth-child(3){overflow-wrap:anywhere;}
+  .p2-table.p2-compact td:nth-child(n+4){white-space:nowrap;}
 
   .p2-bottom-row{display:flex;gap:20px;margin-bottom:20px;align-items:stretch;}
   .p2-conditions{flex:1.3;background:var(--paper);border:1px solid var(--line-strong);border-radius:4px;padding:18px 16px 14px;}
@@ -560,8 +567,8 @@
     .builder-preview{ display:none; }
     @media (min-width:1500px){
       .builder-grid{ display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:1.5rem; align-items:start; }
-      .builder-preview{ display:block; position:sticky; top:1rem; }
-      .builder-preview .bp-scale{ zoom:.5; }
+      .builder-preview{ display:block; position:sticky; top:1rem; max-height:calc(100vh - 2rem); overflow-y:auto; overflow-x:hidden; }
+      .builder-preview .bp-scale{ overflow:hidden; }
       .builder-preview .paper-wrap{ padding:.5rem; }
     }
     .menu-toggle{ display:none; }
@@ -1529,9 +1536,19 @@ function majApercu(){
   clearTimeout(apercuTimer);
   apercuTimer = setTimeout(()=>{
     const el = document.getElementById('live-preview');
-    if(el) el.innerHTML = previewDevisHtml(state.builder);
+    if(el){ el.innerHTML = previewDevisHtml(state.builder); ajusterApercu(); }
   }, 300);
 }
+// réduit la feuille A4 de l'aperçu pour qu'elle tienne en entier dans la colonne (rien de coupé)
+function ajusterApercu(){
+  const el = document.getElementById('live-preview'); if(!el || !el.offsetWidth) return;
+  const pw = el.querySelector('.paper-wrap'); if(!pw) return;
+  pw.style.transform = 'none'; pw.style.width = 'max-content';
+  const s = Math.min(1, el.clientWidth / pw.scrollWidth);
+  pw.style.transformOrigin = 'top left'; pw.style.transform = `scale(${s})`;
+  el.style.height = (pw.scrollHeight * s) + 'px';
+}
+window.addEventListener('resize', ()=>ajusterApercu());
 ['input','change','click'].forEach(ev=>document.addEventListener(ev, majApercu));
 
 // modèle des devis et factures : 'editorial' (nouveau) ou 'classique' (ancien)
@@ -3093,6 +3110,12 @@ function fenetreTitre(b){
   ov.querySelector('#ft-ok').onclick = valider;
   nom.onkeydown = e=>{ if(e.key==='Enter') valider(); if(e.key==='Escape') ov.remove(); };
 }
+// prix unitaire : 2 décimales, ou jusqu'à 4 si le prix est plus précis (ex. 0,0002 €)
+function eurPU(n){
+  const r2 = Math.round(n*100)/100;
+  if(Math.abs(n - r2) < 0.00005) return eur(n);
+  return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:4}) + ' \u20ac';
+}
 // Titre de section dans un devis (ex. « Devis froid ») : pas de prix, sert à regrouper les lignes
 const estTitre = l => !!(l && l.type==='titre');
 // Sous-total de la section qui commence au titre n° i
@@ -3344,6 +3367,7 @@ function loadBuilderDraft(){
   }catch(e){ return null; }
 }
 function bindBuilder(){
+  requestAnimationFrame(ajusterApercu);
   const b = state.builder;
   document.querySelectorAll('[data-pick-company]').forEach(btn=>{
     btn.onclick = ()=>{ b.companyId = btn.dataset.pickCompany; saveBuilderDraft(); render(); };
@@ -6373,11 +6397,13 @@ function renderDocView(id, override){
         <div class="txt rt-out">${rich(d.objet)}</div>
       </div>` : ''}
       <div class="p2-section-title" style="background:${color}">1. D\u00c9SIGNATION DES PRESTATIONS</div>
-      <table class="p2-table">
-        <thead><tr><th>N\u00b0</th><th>R\u00e9f\u00e9rence</th><th>Description</th><th style="text-align:right">Qt\u00e9</th><th>Unit\u00e9</th><th style="text-align:right">PU HT (\u20ac)</th><th style="text-align:right">Total HT (\u20ac)</th><th style="text-align:right">\u00c9co-contribution</th></tr></thead>
+      ${(()=>{ d.__eco = d.lignes.some(l=>{ if(estTitre(l)) return false; const a = ligneArt(l); return a && a.eco; }); return ''; })()}
+      <table class="p2-table p2-compact">
+        <colgroup><col style="width:5%"><col style="width:${d.__eco?15:17}%"><col><col style="width:7%"><col style="width:8%"><col style="width:${d.__eco?11:13}%"><col style="width:${d.__eco?12:14}%">${d.__eco?'<col style="width:10%">':''}</colgroup>
+        <thead><tr><th>N\u00b0</th><th>R\u00e9f\u00e9rence</th><th>Description</th><th style="text-align:right">Qt\u00e9</th><th>Unit\u00e9</th><th style="text-align:right">PU HT</th><th style="text-align:right">Total HT</th>${d.__eco?'<th style="text-align:right">\u00c9co-part.</th>':''}</tr></thead>
         <tbody>
         ${(()=>{ let n = 0; return d.lignes.map((l,i)=>{
-          if(estTitre(l)) return `<tr class="p2-titre"><td colspan="6" style="background:#F3F4F6;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em;border-left:3px solid ${color}">${escD(l.titre||'')}</td><td style="text-align:right;background:#F3F4F6;font-weight:700" class="num">${eur(sousTotalSection(d.lignes, i))}</td><td style="background:#F3F4F6"></td></tr>`;
+          if(estTitre(l)) return `<tr class="p2-titre"><td colspan="6" style="background:#F3F4F6;font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;border-left:3px solid ${color}">${escD(l.titre||'')}</td><td style="text-align:right;background:#F3F4F6;font-weight:700" class="num">${eur(sousTotalSection(d.lignes, i))}</td>${d.__eco?'<td style="background:#F3F4F6"></td>':''}</tr>`;
           n++;
           const art = ligneArt(l);
           return `<tr>
@@ -6386,9 +6412,9 @@ function renderDocView(id, override){
             <td>${art? art.nom : '(article supprim\u00e9)'}</td>
             <td style="text-align:right" class="num">${l.qty}</td>
             <td>${l.unite||'Forfait'}</td>
-            <td style="text-align:right" class="num">${eur(parseNum(l.pu))}</td>
+            <td style="text-align:right" class="num">${eurPU(parseNum(l.pu))}</td>
             <td style="text-align:right" class="num">${eur(lineHT(l))}</td>
-            <td style="text-align:right" class="num">${art&&art.eco? eur(lineEcoTotal(l)):'\u2013'}</td>
+            ${d.__eco ? `<td style="text-align:right" class="num">${art&&art.eco? eur(lineEcoTotal(l)):'\u2013'}</td>` : ''}
           </tr>`;
         }).join(''); })()}
         </tbody>
@@ -6745,7 +6771,7 @@ function fitDocToOnePage(root){
   const naturalHeight = inner.scrollHeight;
   if(naturalHeight <= 0) return;
 
-  const MULTI_PAGE_THRESHOLD = 2.7;
+  const MULTI_PAGE_THRESHOLD = 1.4; // au-delà, on passe sur plusieurs pages au lieu de rapetisser le texte
   if(naturalHeight > pageHeightPx * MULTI_PAGE_THRESHOLD){
     mainSheet.style.height = 'auto';
     mainSheet.classList.add('multi-page');
